@@ -534,3 +534,26 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .logins li{flex-wrap:wrap}
 .logins .geo{flex-basis:100%;padding-left:30px;font-size:13px}
 .logins .geo a{color:var(--brand);font-weight:600;text-decoration:none}
+
+/* ---------- tài liệu thầy cô: soạn và xem ---------- */
+.tle textarea,.tfe textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;font:inherit;font-size:15.5px;line-height:1.5;background:var(--paper);color:var(--ink);resize:vertical}
+.tle textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand2)}
+.tle .panel{margin-bottom:8px}
+.tle .alert{margin-bottom:12px}
+.qe{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 12px;display:grid;gap:10px}
+.qh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.qe details summary{cursor:pointer}
+.qe details textarea{margin-top:6px}
+.tfe{display:grid;grid-template-columns:1fr 110px;gap:6px 10px;align-items:end}
+.tfe textarea{grid-column:1/-1}
+.tfe select{height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 10px;font:inherit;background:var(--paper);color:var(--ink)}
+.pv{background:var(--soft);border-radius:12px;padding:10px 14px;font-size:15.5px;overflow-x:auto}
+.pv>small{display:block;margin-bottom:4px}
+.pv .okt,.pv b.okt{color:var(--ok);font-weight:700}
+.pv b.not{color:var(--red)}
+.tlbar{padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap;align-items:center}
+@media (min-width:900px){.tlbar{position:sticky;bottom:0;background:var(--bg);z-index:3}}
+details.sol{margin-top:10px}
+details.sol summary{cursor:pointer;color:var(--brand);font-weight:600}
+.tlk code{font-size:14px}
+@media (max-width:640px){.tfe{grid-template-columns:1fr}}

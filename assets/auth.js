@@ -140,8 +140,8 @@ function onStore(k, v, oldRaw) {
     const qn = Object.keys(v?.quiz || {}).length, qo = Object.keys(old?.quiz || {}).length;
     if (qn > qo) ev.push({ t, e: 'qz', s, n: qn - qo });
   } else if ((m = k.match(/^hy:(.+):(\d+)$/))) {
-    if (v?.sub && !old?.sub) ev.push({ t, e: 'hy', s: m[1], id: +m[2], sc: v.score });
-    else if (v?.start && !old?.start) ev.push({ t, e: 'hs', s: m[1], id: +m[2] });
+    if (v?.sub && !old?.sub) ev.push({ t, e: 'hy', s: m[1], id: +m[2], sc: v.score, ...(v.t ? { ti: v.t } : {}) });
+    else if (v?.start && !old?.start) ev.push({ t, e: 'hs', s: m[1], id: +m[2], ...(v.t ? { ti: v.t } : {}) });
   } else if ((m = k.match(/^bank:(.+)$/))) {
     for (const id of Object.keys(v || {})) if (v[id] && !old?.[id]) ev.push({ t, e: 'bk', s: m[1], id });
   }
@@ -396,15 +396,15 @@ function newUserForm(box, classes) {
   });
 }
 function evText(e, byS) {
-  const { esc } = X, o = byS[e.s], C = o?.C, tag = o ? `${o.s.short || o.s.name} ${o.c.grade.replace('Lớp ', '')}` : e.s;
+  const { esc } = X, o = byS[e.s], C = o?.C, tag = o ? `${o.s.short || o.s.name} ${o.c.grade.replace('Lớp ', '')}` : /^tl-/.test(e.s) ? 'Tài liệu' : e.s;
   const t = (arr, id) => { const x = (arr || []).find(z => z.id === id); return x ? x.title : id; };
   switch (e.e) {
     case 'ch': return ['📘', `Học xong lý thuyết “${t(C?.chapters, e.id)}”`, tag];
     case 'fm': return ['✏️', `Luyện xong dạng “${t(C?.forms, e.id)}”`, tag];
     case 'bk': return ['✅', `Làm xong một bài luyện`, tag];
     case 'qz': return ['❓', `Làm ${e.n} câu trắc nghiệm nhanh`, tag];
-    case 'hs': return ['⏱️', `Bắt đầu làm “${C?.hy?.exams[e.id]?.title || 'đề ' + (e.id + 1)}”`, tag];
-    case 'hy': return ['🏁', `Nộp “${C?.hy?.exams[e.id]?.title || 'đề ' + (e.id + 1)}”: ${X.fmtPt(e.sc || 0)} điểm`, tag];
+    case 'hs': return ['⏱️', `Bắt đầu làm “${e.ti || C?.hy?.exams[e.id]?.title || 'đề ' + (e.id + 1)}”`, tag];
+    case 'hy': return ['🏁', `Nộp “${e.ti || C?.hy?.exams[e.id]?.title || 'đề ' + (e.id + 1)}”: ${X.fmtPt(e.sc || 0)} điểm`, tag];
     case 'ex': return ['📝', `Tự chấm đề tự luận ${+e.id + 1}: ${e.sc == null ? 'bỏ điểm' : X.fmtPt(e.sc) + ' điểm'}`, tag];
     default: return ['•', esc(e.e), tag];
   }

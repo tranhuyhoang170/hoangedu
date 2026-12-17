@@ -62,7 +62,22 @@ export async function firebaseBackend(cfg) {
       const u = auth.currentUser;
       await Au.reauthenticateWithCredential(u, Au.EmailAuthProvider.credential(u.email, oldPass));
       await Au.updatePassword(u, newPass);
-    }
+    },
+    /* tài liệu thầy cô: materials/{id} */
+    async listMaterials(courses) {
+      const col = F.collection(db, 'materials'), rd = q => F.getDocs(q).then(r => r.docs.map(d => ({ id: d.id, ...d.data() })));
+      if (courses === null) return rd(col);                                   // admin: mọi tài liệu, kể cả nháp
+      if (courses === undefined) return rd(F.query(col, F.where('published', '==', true)));   // tài khoản cũ học mọi khoá
+      const L = await Promise.all(courses.map(c => rd(F.query(col, F.where('published', '==', true), F.where('course', '==', c)))));
+      return L.flat();
+    },
+    async getMaterial(id) { const s = await F.getDoc(F.doc(db, 'materials', id)); return s.exists() ? { id, ...s.data() } : null; },
+    async saveMaterial(id, data) {
+      const r = id ? F.doc(db, 'materials', id) : F.doc(F.collection(db, 'materials'));
+      await F.setDoc(r, JSON.parse(JSON.stringify(data)));
+      return r.id;
+    },
+    deleteMaterial: id => F.deleteDoc(F.doc(db, 'materials', id))
   };
 }
 
@@ -111,6 +126,13 @@ export function localBackend() {
       if (!u || u.pass !== await hash(oldPass)) throw err('auth/invalid-credential');
       if (newPass.length < 6) throw err('auth/weak-password');
       u.pass = await hash(newPass); save(d);
-    }
+    },
+    async listMaterials(courses) {
+      const M = Object.entries(load().materials || {}).map(([id, m]) => ({ id, ...m }));
+      return courses === null ? M : M.filter(m => m.published && (!courses || courses.includes(m.course)));
+    },
+    async getMaterial(id) { const m = (load().materials || {})[id]; return m ? { id, ...m } : null; },
+    async saveMaterial(id, data) { const d = load(); d.materials = d.materials || {}; id = id || 'm' + Math.random().toString(36).slice(2, 10); d.materials[id] = JSON.parse(JSON.stringify(data)); save(d); return id; },
+    async deleteMaterial(id) { const d = load(); delete (d.materials || {})[id]; save(d); }
   };
 }

@@ -34,5 +34,14 @@ service cloud.firestore {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow write: if (active() && request.auth.uid == uid) || isAdmin();
     }
+
+    // Tài liệu thầy cô (đề đã giải). Chỉ admin soạn; học sinh chỉ đọc bài đã đăng của khoá mình được học.
+    // Tài khoản cũ chưa có danh sách khoá thì đọc được mọi bài đã đăng.
+    match /materials/{id} {
+      allow read: if isAdmin()
+        || (active() && resource.data.published == true
+            && (!('courses' in me()) || resource.data.course in me().courses));
+      allow write: if isAdmin();
+    }
   }
 }

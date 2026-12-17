@@ -1,5 +1,6 @@
 import { catalog } from './catalog.js';
 import { AUTH, startAuth, renderLogin, renderAccount, renderAdmin, logout, flush, canSee } from './auth.js';
+import { initMaterials, renderMaterials, renderMaterialsAdmin } from './materials.js';
 
 const app = document.getElementById('app');
 const cache = {};
@@ -129,8 +130,8 @@ function renderSide(slug, section) {
   const C = f && f.c.ready ? cache[slug] : null;
   const item = (href, ic, label, on, extra = '') => `<a href="${href}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${si(ic)}<span>${label}</span>${extra}</a>`;
   let h = item('#/', 'home', 'Trang chủ', !slug);
-  if (AUTH.user?.role === 'admin') h += item('#/quan-ly', 'users', 'Quản lý học sinh', slug === 'quan-ly');
-  if (AUTH.user) h += item('#/tai-khoan', 'user', 'Tài khoản của em', slug === 'tai-khoan');
+  if (AUTH.user?.role === 'admin') h += item('#/quan-ly', 'users', 'Quản lý học sinh', slug === 'quan-ly' && section !== 'tai-lieu') + item('#/quan-ly/tai-lieu', 'pen', 'Soạn tài liệu, giải đề', slug === 'quan-ly' && section === 'tai-lieu');
+  if (AUTH.user) h += item('#/tai-lieu', 'list', 'Tài liệu thầy cô', slug === 'tai-lieu') + item('#/tai-khoan', 'user', 'Tài khoản của em', slug === 'tai-khoan');
   if (C) {
     h += `<div class="sbh">${esc(f.s.short || f.s.name)} ${esc(f.c.grade.replace('Lớp ', ''))} · mục học</div>`;
     h += secs(C).map(([k, n, ic]) => item(`#/${slug}${k ? '/' + k : ''}`, k ? ic || 'book' : 'home', esc(n), k === (section || ''))).join('');
@@ -204,7 +205,8 @@ async function route() {
   renderUser();
   try {
     if (!slug) { renderHome(); }
-    else if (AUTH.on && slug === 'quan-ly') { await renderAdmin(section); }
+    else if (AUTH.on && slug === 'quan-ly') { if (section === 'tai-lieu') await renderMaterialsAdmin(id); else await renderAdmin(section); }
+    else if (AUTH.on && slug === 'tai-lieu') { await renderMaterials(section); }
     else if (AUTH.on && slug === 'tai-khoan') { renderAccount(); }
     else {
       const found = findCourse(slug);
@@ -602,7 +604,7 @@ function hyGrade(E, a, F = {}) {
 }
 const fmtPt = x => String(Math.round(x * 100) / 100).replace('.', ',');
 function hyExam(C, el, id, P, base) {
-  const H = C.hy, F = H.format, sec = location.hash.split('/')[2];
+  const H = C.hy, F = H.format, sec = C.hySec || location.hash.split('/')[2];
   if (!id) {
     el.innerHTML = `
     <h2>${esc(H.title)}</h2>
@@ -621,7 +623,7 @@ function hyExam(C, el, id, P, base) {
   if (!E) { el.innerHTML = '<p>Không tìm thấy đề.</p>'; return; }
   const sk = `hy:${C.slug}:${k}`;
   let S = store.get(sk, { a: { mc: {}, tf: {}, sa: {} }, start: 0, sub: false });
-  const save = () => store.set(sk, S);
+  const save = () => { if (C.hySec) S.t = E.title; store.set(sk, S); };
   const G = S.sub ? hyGrade(E, S.a, F) : null;
   const L = 'ABCD';
   el.innerHTML = `
@@ -766,5 +768,6 @@ const HERO = `<svg viewBox="0 0 520 420" role="img" aria-label="Parabol cắt đ
 
 initShell();
 await startAuth({ store, app, setTop, esc, si, catalog, loadCourse, courseStats, fmtPt, ring, route, setStoreHook });
+initMaterials({ store, app, setTop, esc, si, math, catalog, findCourse, hyExam, route, fmtPt });
 addEventListener('hashchange', route);
 route();
