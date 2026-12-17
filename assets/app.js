@@ -69,37 +69,120 @@ const SECTIONS = [
 // Mỗi khoá học có thể tự khai báo C.sections; không có thì dùng mặc định ở trên.
 const secs = C => C.sections || SECTIONS;
 
-/* ---------- menu môn học → lớp ---------- */
-function renderNav() {
-  const nav = document.querySelector('.mainnav');
-  if (!nav) return;
-  nav.innerHTML = `<a href="#/" data-nav="home">Trang chủ</a>` + catalog.subjects.map(s => `
-    <div class="dd" data-subj="${s.id}"><button class="ddb" aria-expanded="false" aria-haspopup="true">${esc(s.short || s.name)} <span aria-hidden="true">▾</span></button>
-      <div class="ddp" role="menu"><div class="ddh">${esc(s.name)}</div>${s.courses.map(c => c.ready
-        ? `<a role="menuitem" href="#/${c.slug}"><b>${esc(c.grade)}</b><small>${esc(c.title)}</small></a>`
-        : `<span class="off"><b>${esc(c.grade)}</b><small>Sắp có</small></span>`).join('')}</div></div>`).join('');
-  const closeAll = except => nav.querySelectorAll('.dd.open').forEach(d => { if (d !== except) { d.classList.remove('open'); d.querySelector('.ddb').setAttribute('aria-expanded', 'false'); } });
-  nav.addEventListener('click', e => {
-    const b = e.target.closest('.ddb');
-    if (b) { const d = b.parentElement, o = !d.classList.contains('open'); closeAll(d); d.classList.toggle('open', o); b.setAttribute('aria-expanded', String(o)); return; }
-    if (e.target.closest('.ddp a')) closeAll();
-  });
-  document.addEventListener('click', e => { if (!e.target.closest('.mainnav')) closeAll(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+/* ---------- biểu tượng nhỏ cho menu (nét theo màu chữ) ---------- */
+const SI = {
+  home: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+  book: '<path d="M4 6c3-1.5 5.5-1 8 1 2.5-2 5-2.5 8-1v12c-3-1.5-5.5-1-8 1-2.5-2-5-2.5-8-1z"/><path d="M12 7v12"/>',
+  list: '<path d="M9 7h11M9 12h11M9 17h11M4 7h1M4 12h1M4 17h1"/>',
+  pen: '<path d="M5 19l2-6 9-9 4 4-9 9z"/><path d="M4 21h16"/>',
+  check: '<circle cx="12" cy="12" r="8"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  star: '<path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5L12 16.6 7.1 19.2l.9-5.5-4-3.9 5.5-.8z"/>',
+  clock: '<circle cx="12" cy="13" r="7"/><path d="M12 9v4l3 2M10 3h4"/>',
+  cube: '<ellipse cx="12" cy="6.5" rx="6" ry="2.5"/><path d="M6 6.5v11a6 2.5 0 0 0 12 0v-11"/>',
+  wave: '<path d="M4 5q8 22 16 0"/><path d="M3 16l18-6"/>',
+  calc: '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/>',
+  lock: '<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>'
+};
+const si = (k, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SI[k] || SI.book}</svg>`;
+
+/* ---------- tiến độ chung của một khoá ---------- */
+function courseStats(C) {
+  const P = getProg(C.slug), ch = C.chapters || [], fm = C.forms || [], qz = C.quiz || [];
+  const bankMap = C.bank ? store.get('bank:' + C.slug, {}) : {};
+  const hySt = C.hy ? C.hy.exams.map((_, k) => store.get(`hy:${C.slug}:${k}`, {})) : [];
+  const r = {
+    ch: [ch.filter(c => P.ch[c.id]).length, ch.length],
+    fm: [fm.filter(f => P.fm[f.id]).length, fm.length],
+    bank: [Object.keys(bankMap).length, C.bank ? C.bank.length : 0],
+    hy: [hySt.filter(s => s.sub).length, hySt.length],
+    ex: [Object.keys(P.exam).length, (C.exams || []).length],
+    qOk: Object.entries(P.quiz).filter(([i, a]) => qz[i] && qz[i][3] === a).length, qN: qz.length,
+    best: Math.max(0, ...hySt.filter(s => s.sub).map(s => s.score || 0))
+  };
+  const parts = [r.ch, r.fm, r.bank, r.hy, r.ex];
+  const done = parts.reduce((s, x) => s + x[0], 0), tot = parts.reduce((s, x) => s + x[1], 0);
+  r.pct = tot ? Math.round(done / tot * 100) : 0; r.done = done; r.tot = tot;
+  return r;
 }
-function markNav(slug) {
+const ring = (pct, size = 150) => {
+  const R = 58, L = 2 * Math.PI * R;
+  return `<svg class="ring" viewBox="0 0 140 140" width="${size}" height="${size}" role="img" aria-label="Hoàn thành ${pct}%"><circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--soft)" stroke-width="12"/><circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--brand)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${L * pct / 100} ${L}" transform="rotate(-90 70 70)"/><text x="70" y="70" text-anchor="middle" font-size="28" font-weight="800" fill="var(--ink)">${pct}%</text><text x="70" y="92" text-anchor="middle" font-size="12" fill="var(--mut)">hoàn thành</text></svg>`;
+};
+
+/* ---------- thanh trên ---------- */
+function setTop(title, sub = '', crumbs = '') {
+  const t = document.getElementById('tbt');
+  if (t) t.innerHTML = `${crumbs ? `<div class="crumbs">${crumbs}</div>` : ''}<h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}`;
+}
+
+/* ---------- menu trái ---------- */
+let curCourse = null;
+function renderSide(slug, section) {
+  const nav = document.getElementById('sbnav'); if (!nav) return;
   const f = slug && findCourse(slug);
-  document.querySelectorAll('.mainnav [data-nav="home"]').forEach(a => a.classList.toggle('on', !slug));
-  document.querySelectorAll('.mainnav .dd').forEach(d => d.classList.toggle('on', !!f && f.s.id === d.dataset.subj));
-  document.querySelectorAll('.mainnav .ddp a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + slug));
+  const C = f && f.c.ready ? cache[slug] : null;
+  const item = (href, ic, label, on, extra = '') => `<a href="${href}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${si(ic)}<span>${label}</span>${extra}</a>`;
+  let h = item('#/', 'home', 'Trang chủ', !slug);
+  if (C) {
+    h += `<div class="sbh">${esc(f.s.short || f.s.name)} ${esc(f.c.grade.replace('Lớp ', ''))} · mục học</div>`;
+    h += secs(C).map(([k, n, ic]) => item(`#/${slug}${k ? '/' + k : ''}`, k ? ic || 'book' : 'home', esc(n), k === (section || ''))).join('');
+  }
+  h += `<div class="sbh">Môn học</div>`;
+  h += catalog.subjects.map(s => {
+    const open = f && f.s.id === s.id;
+    return `<details class="sbs" ${open ? 'open' : ''}><summary><span class="dot" style="background:${s.color}">${esc(s.name[0])}</span><span>${esc(s.name)}</span></summary>
+      ${s.courses.map(c => c.ready ? `<a href="#/${c.slug}" class="sub ${c.slug === slug ? 'on' : ''}">${esc(c.grade)}<small>${esc(c.title)}</small></a>` : `<span class="sub off">${esc(c.grade)}<small>Sắp có</small></span>`).join('')}</details>`;
+  }).join('');
+  nav.innerHTML = h;
+  // thẻ "Học tiếp" ở cuối menu
+  const last = store.get('last', null), foot = document.getElementById('sbfoot');
+  const L = last && cache[last.slug];
+  foot.innerHTML = (L ? (() => { const st = courseStats(L); return `<div class="sbcard"><small class="muted">Đang học</small><b>${esc(L.title)}</b><div class="bar"><i style="width:${st.pct}%"></i></div><small class="muted">${st.pct}% hoàn thành</small><a class="btn pri sm" href="${last.hash}">Học tiếp</a></div>`; })() : '') +
+    `<div class="sbcard help"><b>Cần giúp đỡ?</b><small class="muted">Làm bài ra giấy trước, rồi mới mở lời giải. Thấy lỗi sai, hãy báo thầy cô.</small></div>`;
 }
+function closeSide() { document.body.classList.remove('sbopen'); document.getElementById('scrim').hidden = true; document.getElementById('menu')?.setAttribute('aria-expanded', 'false'); }
+function initShell() {
+  const menu = document.getElementById('menu'), scrim = document.getElementById('scrim');
+  menu?.addEventListener('click', () => { const o = !document.body.classList.contains('sbopen'); document.body.classList.toggle('sbopen', o); scrim.hidden = !o; menu.setAttribute('aria-expanded', String(o)); });
+  scrim?.addEventListener('click', closeSide);
+  document.getElementById('sb')?.addEventListener('click', e => { if (e.target.closest('a')) closeSide(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSide(); hideRes(); } });
+  // tìm kiếm trong mọi khoá đang mở
+  const q = document.getElementById('q'), res = document.getElementById('sres');
+  let idx = null;
+  const build = async () => {
+    if (idx) return idx;
+    const out = [];
+    for (const s of catalog.subjects) for (const c of s.courses) if (c.ready) {
+      const C = await loadCourse(c.slug), tag = `${s.short || s.name} ${c.grade.replace('Lớp ', '')}`;
+      out.push([C.title, `#/${c.slug}`, tag, 'Khoá học']);
+      (C.chapters || []).forEach(x => out.push([x.title, `#/${c.slug}/ly-thuyet/${x.id}`, tag, 'Lý thuyết']));
+      (C.forms || []).forEach(x => out.push([x.title, `#/${c.slug}/dang-bai/${x.id}`, tag, 'Dạng bài']));
+      if (C.hy) C.hy.exams.forEach((x, k) => out.push([x.title, `#/${c.slug}/${secs(C).find(z => z[0] === 'de-hung-yen' || z[0] === 'de-trac-nghiem')?.[0] || 'de-hung-yen'}/${k + 1}`, tag, 'Đề tự chấm']));
+      (C.exams || []).forEach((x, k) => out.push([x.title, `#/${c.slug}/de-thi/${k + 1}`, tag, 'Đề thi']));
+    }
+    return idx = out;
+  };
+  const norm = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\\[a-z]+/g, ' ').replace(/[^a-z0-9]+/g, '');
+  const show = async () => {
+    const v = norm(q.value.trim());
+    if (!v) { hideRes(); return; }
+    const L = (await build()).filter(r => norm(r[0] + ' ' + r[2] + ' ' + r[3]).includes(v)).slice(0, 8);
+    res.innerHTML = L.length ? L.map(r => `<a href="${r[1]}"><b>${esc(r[0])}</b><small>${esc(r[2])} · ${esc(r[3])}</small></a>`).join('') : '<p class="muted">Không tìm thấy. Thử từ khoá khác.</p>';
+    res.hidden = false; math(res);
+  };
+  q?.addEventListener('focus', build);
+  q?.addEventListener('input', show);
+  res?.addEventListener('click', e => { if (e.target.closest('a')) { q.value = ''; hideRes(); } });
+  document.addEventListener('click', e => { if (!e.target.closest('.search')) hideRes(); });
+}
+function hideRes() { const r = document.getElementById('sres'); if (r) r.hidden = true; }
 
 /* ---------- router ---------- */
 async function route() {
   if (cleanup) { try { cleanup(); } catch {} cleanup = null; }
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   const [slug, section = '', id] = parts;
-  markNav(slug);
   try {
     if (!slug) { renderHome(); }
     else {
@@ -107,118 +190,141 @@ async function route() {
       if (!found || !found.c.ready) { renderMissing(found); }
       else {
         const C = await loadCourse(slug);
+        store.set('last', { slug, hash: location.hash });
         await renderCourse(C, found, section, id);
       }
     }
   } catch (e) {
     console.error(e);
-    app.innerHTML = `<div class="wrap band"><h2>Không tải được trang</h2><p class="muted">Kiểm tra kết nối mạng rồi tải lại trang.</p><a class="btn" href="#/">Về trang chủ</a></div>`;
+    setTop('Không tải được trang');
+    app.innerHTML = `<div class="pad"><p class="muted">Kiểm tra kết nối mạng rồi tải lại trang.</p><a class="btn" href="#/">Về trang chủ</a></div>`;
   }
+  renderSide(slug, section);
   math(app);
   window.scrollTo(0, 0);
 }
 
 /* ---------- trang chủ ---------- */
-function renderHome() {
-  document.title = 'Học Dễ Hiểu · Học miễn phí, dễ hiểu';
-  app.innerHTML = `
-  <section class="band blueband">
-    <div class="wrap hero">
-      <div>
-        <h1>Học dễ hiểu, <em>miễn phí</em> cho mọi học sinh</h1>
-        <p class="lead">Ôn thi vào lớp 10 bám sát đề tỉnh Hưng Yên (gồm cả khu vực Thái Bình cũ): Toán thi trắc nghiệm 90 phút có phòng thi tự chấm, Ngữ văn tự luận 120 phút có bài mẫu và hướng dẫn chấm, Tiếng Anh 40 câu 60 phút tự chấm. Có thêm Toán 10, Ngữ văn 10 để học tiếp.</p>
-        <div class="stats"><div><b>5</b>khoá học đang mở</div><div><b>89</b>bài Toán dạng đề</div><div><b>9</b>đề tự chấm</div><div><b>8</b>đề Văn Hưng Yên</div></div>
-        <div class="btns"><a class="btn yel" href="#/toan-9/de-hung-yen">Thi thử Toán Hưng Yên</a><a class="btn ghost" href="#/van-9">Ôn Văn vào 10</a></div>
-      </div>
-      ${HERO}
+async function renderHome() {
+  document.title = 'HoangEdu · Học miễn phí, dễ hiểu';
+  setTop('Bảng học tập', 'Ôn thi vào lớp 10 Hưng Yên và học lớp 10, miễn phí cho mọi học sinh');
+  const ready = catalog.subjects.flatMap(s => s.courses.filter(c => c.ready).map(c => ({ s, c })));
+  const last = store.get('last', null), lf = last && findCourse(last.slug);
+  app.innerHTML = `<div class="pad dash">
+  <div class="dmain">
+    <section class="hero2">
+      <div><span class="kick">Kỳ thi vào lớp 10 · Hưng Yên</span>
+      <h2>Ôn đúng đề, chấm điểm ngay</h2>
+      <p>Toán trắc nghiệm 90 phút và Tiếng Anh 60 phút có phòng thi tự chấm. Ngữ văn 120 phút có bài mẫu và hướng dẫn chấm.</p>
+      <div class="btns"><a class="btn pri" href="#/toan-9/de-hung-yen">Thi thử Toán</a><a class="btn light" href="#/van-9/de-thi">Đề Văn</a><a class="btn light" href="#/anh-9/de-trac-nghiem">Đề Tiếng Anh</a></div></div>
+      <div class="heroart" aria-hidden="true">${HERO}</div>
+    </section>
+    <div class="sech"><h3>Khoá học đang mở</h3><span class="muted">${ready.length} khoá</span></div>
+    <div class="ccards">${ready.map(({ s, c }) => `<a class="ccard" href="#/${c.slug}"><span class="cic" style="background:${s.color}1a;color:${s.color}">${esc(s.short || s.name)}</span><span class="cb"><b>${esc(s.name)} · ${esc(c.grade)}</b><small>${esc(c.title)}</small><em data-slug="${c.slug}"></em></span></a>`).join('')}</div>
+    <div class="sech"><h3>Tất cả môn học</h3></div>
+    <div class="cats">${catalog.subjects.map(s => { const n = s.courses.filter(c => c.ready).length; return `<div class="cat"><span class="cic" style="background:${s.color}1a;color:${s.color}">${esc(s.name[0])}</span><span><b>${esc(s.name)}</b><small>${n ? n + ' khoá đang mở' : 'Đang soạn'}</small></span></div>`; }).join('')}</div>
+    <div class="sech"><h3>Học thế nào cho hiệu quả?</h3></div>
+    <div class="rows">
+      <div class="rowi">${si('book', 22)}<span><b>Hiểu bằng hình</b><small>Mỗi chủ đề có hình minh hoạ, công thức cần nhớ và lỗi hay gặp.</small></span></div>
+      <div class="rowi">${si('pen', 22)}<span><b>Luyện theo dạng</b><small>Toán: 27 dạng bài và 89 bài luyện. Văn: 14 dạng câu hỏi và 30 bài luyện có bài mẫu.</small></span></div>
+      <div class="rowi">${si('cube', 22)}<span><b>Thấy được không gian</b><small>Xoay hình trụ, nón, cầu bằng tay trong mục Hình học 3D.</small></span></div>
+      <div class="rowi">${si('clock', 22)}<span><b>Thi thử như thật</b><small>Đề trắc nghiệm bấm giờ, nộp là có điểm; đề tự luận có hướng dẫn chấm.</small></span></div>
     </div>
-  </section>
-  <section class="band">
-    <div class="wrap">
-      <h2>Chọn môn và lớp</h2>
-      <p class="lead">Đang mở Toán, Ngữ văn lớp 9 và lớp 10, Tiếng Anh lớp 9. Vật lý, Hoá học và các lớp 11, 12 đang được soạn.</p>
-      <div class="subjects">${catalog.subjects.map(s => `
-        <div class="subject">
-          <div><div class="name"><span class="dot" style="background:${s.color}">${esc(s.name[0])}</span><h3 style="margin:0">${esc(s.name)}</h3></div><p class="muted" style="margin-top:8px;font-size:15px">${esc(s.desc)}</p></div>
-          <div class="courses">${s.courses.map(c => `
-            <a class="course ${c.ready ? '' : 'off'}" href="#/${c.slug}" ${c.ready ? '' : 'aria-disabled="true" tabindex="-1"'}>
-              <span class="tag ${c.ready ? 'g' : 'b'}">${c.ready ? 'Đang mở' : 'Sắp có'}</span>
-              <b>${esc(c.grade)} · ${esc(c.title)}</b><small>${esc(c.desc)}</small>
-            </a>`).join('')}</div>
-        </div>`).join('')}</div>
-    </div>
-  </section>
-  <section class="band paper">
-    <div class="wrap">
-      <h2>Học thế nào cho hiệu quả?</h2>
-      <div class="feat">
-        <div>${IC.book}<h4>Hiểu bằng hình</h4><p class="muted">Mỗi chủ đề có hình minh hoạ, công thức cần nhớ và lỗi hay gặp.</p></div>
-        <div>${IC.list}<h4>Luyện theo dạng</h4><p class="muted">Toán: 27 dạng bài và 89 bài luyện dạng đề. Văn: 14 dạng câu hỏi và 30 bài luyện có bài mẫu.</p></div>
-        <div>${IC.cube}<h4>Thấy được không gian</h4><p class="muted">Xoay hình trụ, nón, cầu; xem chúng được tạo ra bằng phép quay và trải phẳng ra sao.</p></div>
-        <div>${IC.calc}<h4>Bấm máy nhanh, chắc</h4><p class="muted">Hướng dẫn Casio fx-580VN X và fx-570VN Plus: giải phương trình, hệ, kiểm tra rút gọn bằng CALC.</p></div>
-        <div>${IC.clock}<h4>Thi thử như thật</h4><p class="muted">Đề Toán trắc nghiệm bấm giờ, nộp là có điểm. Đề Văn 120 phút viết ra giấy rồi đối chiếu hướng dẫn chấm.</p></div>
-      </div>
-    </div>
-  </section>`;
+  </div>
+  <aside class="daside">
+    <div class="panel" id="homeprog"><h3>Tiến độ của em</h3><p class="muted">Đang tải…</p></div>
+    <div class="panel"><h3>Con số</h3><ul class="kv">
+      <li>${si('star', 18)}<span>Đề tự chấm</span><b>9</b></li>
+      <li>${si('clock', 18)}<span>Đề Văn Hưng Yên</span><b>8</b></li>
+      <li>${si('pen', 18)}<span>Bài Toán dạng đề</span><b>89</b></li>
+      <li>${si('book', 18)}<span>Khoá đang mở</span><b>${ready.length}</b></li></ul></div>
+  </aside></div>`;
+  // tiến độ thật của từng khoá (tải dữ liệu khoá rồi tính)
+  const rows = [];
+  for (const { s, c } of ready) {
+    let C; try { C = await loadCourse(c.slug); } catch { continue; }
+    const st = courseStats(C);
+    const em = app.querySelector(`em[data-slug="${c.slug}"]`);
+    if (em) em.innerHTML = `<span class="bar"><i style="width:${st.pct}%"></i></span><span>${st.pct}%</span>`;
+    rows.push({ s, c, st });
+  }
+  const box = app.querySelector('#homeprog'); if (!box || !rows.length) return;
+  if (location.hash.replace(/^#\/?/, '') === '') renderSide('', '');
+  const cur = rows.find(r => lf && r.c.slug === lf.c.slug) || rows[0];
+  box.innerHTML = `<h3>Tiến độ của em</h3><p class="muted" style="margin:0">${esc(cur.s.name)} · ${esc(cur.c.grade)}</p>
+    <div class="ringw">${ring(cur.st.pct)}</div><p class="muted" style="text-align:center;margin:0 0 12px">${cur.st.done}/${cur.st.tot} mục đã xong</p>
+    <a class="btn pri" style="width:100%" href="${lf && last.slug === cur.c.slug ? last.hash : '#/' + cur.c.slug}">Học tiếp</a>
+    <div class="mods">${rows.map(r => `<a href="#/${r.c.slug}"><span class="st ${r.st.pct >= 100 ? 'ok' : r.st.pct ? 'half' : ''}"></span><span>${esc(r.s.short || r.s.name)} ${esc(r.c.grade.replace('Lớp ', ''))}</span><small>${r.st.pct}%</small></a>`).join('')}</div>`;
 }
+
 function renderMissing(found) {
-  app.innerHTML = `<div class="wrap band"><h2>${found ? esc(found.s.name + ' · ' + found.c.grade) + ' đang được soạn' : 'Không tìm thấy trang'}</h2><p class="muted">Các em quay lại sau nhé. Trong lúc chờ, hãy học Toán 9.</p><a class="btn pri" href="#/toan-9">Học Toán 9</a></div>`;
+  setTop(found ? found.s.name + ' · ' + found.c.grade : 'Không tìm thấy trang', found ? 'Đang được soạn' : '');
+  app.innerHTML = `<div class="pad"><div class="panel"><p class="muted">Các em quay lại sau nhé. Trong lúc chờ, hãy ôn Toán 9.</p><a class="btn pri" href="#/toan-9">Học Toán 9</a></div></div>`;
 }
 
 /* ---------- khung khoá học ---------- */
 async function renderCourse(C, found, section, id) {
   const base = '#/' + C.slug;
-  const head = `
-  <section class="blueband chead">
-    <div class="wrap">
-      <div class="crumbs"><a href="#/">Môn học</a> › ${esc(found.s.name)} › ${esc(found.c.grade)}</div>
-      <h1>${esc(C.title)}</h1>
-      <p class="lead" style="margin:0">${esc(C.subtitle)}</p>
-      <nav class="tabs" aria-label="Mục của khoá học">${secs(C).map(([k, n]) => `<a href="${base}${k ? '/' + k : ''}" class="${k === section ? 'on' : ''}">${n}</a>`).join('')}</nav>
-    </div>
-  </section>`;
+  setTop(C.title, C.subtitle, `<a href="#/">Trang chủ</a> › ${esc(found.s.name)} › ${esc(found.c.grade)}`);
+  app.innerHTML = `<div class="pad"><nav class="tabs" aria-label="Mục của khoá học">${secs(C).map(([k, n]) => `<a href="${base}${k ? '/' + k : ''}" class="${k === section ? 'on' : ''}"${k === section ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav></div>`;
   const body = document.createElement('div');
-  body.className = 'wrap band';
-  app.innerHTML = head;
+  body.className = 'pad body';
   app.appendChild(body);
   ANS = C.ansLabel || 'Xem đáp số';
   const P = getProg(C.slug);
   const views = { '': overview, 'ly-thuyet': theory, 'dang-bai': forms, 'truc-quan': labs2d, 'hinh-3d': lab3d, 'trac-nghiem': quiz, 'de-thi': exams, 'may-tinh': calcGuide, 'de-hung-yen': hyExam, 'bai-tap': bankView, 'de-trac-nghiem': hyExam };
   const v = views[section];
-  if (!v) { body.innerHTML = '<p>Không tìm thấy mục này.</p>'; return; }
   const sec = secs(C).find(s => s[0] === section);
-  if (!sec) { body.innerHTML = '<p>Không tìm thấy mục này.</p>'; return; }
-  document.title = `${sec[1]} · ${C.title} · Học Dễ Hiểu`;
+  if (!v || !sec) { body.innerHTML = '<p>Không tìm thấy mục này.</p>'; return; }
+  document.title = `${sec[1]} · ${C.title} · HoangEdu`;
   await v(C, body, id, P, base);
+  app.querySelector('.tabs .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
-/* ---------- tổng quan ---------- */
+/* ---------- tổng quan khoá học (bảng học tập) ---------- */
 function overview(C, el, id, P, base) {
-  const tile = (label, done, total, bad = 0) => total ? `<div><span class="muted">${label}</span><b>${done}/${total}</b><div class="bar"><i style="width:${done / total * 100}%"></i>${bad ? `<i class="n" style="width:${bad / total * 100}%"></i>` : ''}</div></div>` : '';
-  const ch = C.chapters || [], fm = C.forms || [], qz = C.quiz || [], ex = C.exams || [];
-  const qDone = Object.keys(P.quiz).filter(i => qz[i]).length, qOk = Object.entries(P.quiz).filter(([i, a]) => qz[i] && qz[i][3] === a).length;
-  const bankDone = C.bank ? Object.keys(store.get('bank:' + C.slug, {})).length : 0;
-  const hyDone = C.hy ? C.hy.exams.filter((_, k) => store.get(`hy:${C.slug}:${k}`, {}).sub).length : 0;
+  const st = courseStats(C), ch = C.chapters || [];
   const cont = ch.find(c => !P.ch[c.id]) || ch[0];
-  const weeks = C.roadWeeks || 8;
-  el.innerHTML = `
-  ${C.examInfo ? `<div class="box tip" style="margin-top:0"><b>${esc(C.examInfo[0])}</b>${C.examInfo[1]}</div>` : ''}
-  <h2>Tiến độ của em</h2>
-  <div class="prog">
-    ${tile('Lý thuyết đã học', ch.filter(c => P.ch[c.id]).length, ch.length)}
-    ${tile('Dạng bài đã luyện', fm.filter(f => P.fm[f.id]).length, fm.length)}
-    ${tile('Bài luyện đã làm', bankDone, C.bank ? C.bank.length : 0)}
-    ${tile('Trắc nghiệm đúng', qOk, qz.length, qDone - qOk)}
-    ${tile(C.hy ? 'Đề trắc nghiệm đã nộp' : '', hyDone, C.hy ? C.hy.exams.length : 0)}
-    ${tile('Đề tự luận đã làm', Object.keys(P.exam).length, ex.length)}
+  const ci = cont ? ch.indexOf(cont) : 0;
+  const hySec = secs(C).find(s => s[0] === 'de-hung-yen' || s[0] === 'de-trac-nghiem');
+  const kv = (ic, label, v) => `<li>${si(ic, 18)}<span>${label}</span><b>${v}</b></li>`;
+  const counts = { 'ly-thuyet': ch.length + ' chủ đề', 'dang-bai': (C.forms || []).length + ' dạng', 'bai-tap': (C.bank || []).length + ' bài', 'trac-nghiem': (C.quiz || []).length + ' câu', 'de-thi': (C.exams || []).length + ' đề', 'de-hung-yen': (C.hy ? C.hy.exams.length : 0) + ' đề', 'de-trac-nghiem': (C.hy ? C.hy.exams.length : 0) + ' đề', 'may-tinh': (C.calc || []).length + ' bài', 'truc-quan': 'tương tác', 'hinh-3d': 'xoay được' };
+  el.innerHTML = `<div class="dash">
+  <div class="dmain">
+    <section class="hero2 course">
+      <div><span class="kick">${cont ? `Chủ đề ${ci + 1} / ${ch.length} · ${esc(cont.group || '')}` : 'Bắt đầu học'}</span>
+      <h2>${cont ? esc(cont.title) : esc(C.title)}</h2>
+      <p>${cont ? esc(cont.sum || '') : ''}</p>
+      <div class="hbar"><i style="width:${st.ch[1] ? st.ch[0] / st.ch[1] * 100 : 0}%"></i></div>
+      <small>Đã học ${st.ch[0]}/${st.ch[1]} chủ đề lý thuyết</small>
+      <div class="btns" style="margin-top:14px">${cont ? `<a class="btn pri" href="${base}/ly-thuyet/${cont.id}">${P.ch[cont.id] ? 'Ôn lại' : 'Học tiếp'}</a>` : ''}${hySec ? `<a class="btn light" href="${base}/${hySec[0]}">${esc(hySec[1])}</a>` : ''}</div></div>
+    </section>
+    ${C.examInfo ? `<div class="note"><b>${esc(C.examInfo[0])}</b><span>${C.examInfo[1]}</span></div>` : ''}
+    <div class="sech"><h3>Mục học</h3></div>
+    <div class="cats">${secs(C).slice(1).map(([k, n, ic]) => `<a class="cat" href="${base}/${k}"><span class="cic">${si(ic || 'book', 22)}</span><span><b>${n}</b><small>${counts[k] || ''}</small></span></a>`).join('')}</div>
+    <div class="sech"><h3>Chủ đề lý thuyết</h3><a href="${base}/ly-thuyet">Xem tất cả</a></div>
+    <div class="rows">${ch.map((c, i) => `<a class="rowi" href="${base}/ly-thuyet/${c.id}"><span class="num">${i + 1}</span><span><b>${c.title}</b><small>${esc(c.group || '')}</small></span><span class="tag ${P.ch[c.id] ? 'g' : 'b'}">${P.ch[c.id] ? 'Đã học' : 'Chưa học'}</span></a>`).join('')}</div>
+    ${C.roadmap ? `<div class="sech"><h3>${esc(C.roadTitle || 'Lộ trình 8 tuần trước kỳ thi')}</h3></div>
+    <div class="panel"><p class="muted" style="margin-top:0">${C.roadLead || 'Phần dễ lấy điểm học trước, phần khó học sau. Thanh màu đỏ là thời gian luyện đề tính giờ.'}</p>
+    <div class="weeks" aria-hidden="true" style="grid-template-columns:repeat(${C.roadWeeks || 8},1fr)">${Array.from({ length: C.roadWeeks || 8 }, (_, i) => `<span>${i ? i + 1 : 'Tuần 1'}</span>`).join('')}</div>
+    <div class="road">${C.roadmap.map(r => `<div class="row"><div class="lab"><b>${esc(r[0])}</b><small>${esc(r[1])}</small></div><div class="track"><i class="${r[4] ? 'r' : ''}" style="left:${r[2] / (C.roadWeeks || 8) * 100}%;width:${r[3] / (C.roadWeeks || 8) * 100}%"></i></div></div>`).join('')}</div></div>` : ''}
   </div>
-  ${cont ? `<div class="btns" style="margin-top:16px"><a class="btn pri" href="${base}/ly-thuyet/${cont.id}">Học tiếp: ${esc(cont.title)}</a></div>` : ''}
-  ${C.roadmap ? `<h2 style="margin-top:40px">${esc(C.roadTitle || 'Lộ trình 8 tuần trước kỳ thi')}</h2>
-  <p class="lead">${C.roadLead || 'Phần dễ lấy điểm học trước, phần khó học sau. Thanh màu đỏ là thời gian luyện đề tính giờ.'}</p>
-  <div class="weeks" aria-hidden="true" style="grid-template-columns:repeat(${weeks},1fr)">${Array.from({ length: weeks }, (_, i) => `<span>${i ? i + 1 : 'Tuần 1'}</span>`).join('')}</div>
-  <div class="road">${C.roadmap.map(r => `<div class="row"><div class="lab"><b>${esc(r[0])}</b><small>${esc(r[1])}</small></div><div class="track"><i class="${r[4] ? 'r' : ''}" style="left:${r[2] / weeks * 100}%;width:${r[3] / weeks * 100}%"></i></div></div>`).join('')}</div>` : ''}
-  <h2 style="margin-top:40px">Học theo mục</h2>
-  <div class="links">${secs(C).slice(1).map(([k, n, ic]) => `<a class="link" href="${base}/${k}">${IC[ic]}<span><b>${n}</b><small>${C.sectionDesc[k] || ''}</small></span></a>`).join('')}</div>`;
+  <aside class="daside">
+    <div class="panel"><h3>Tiến độ khoá học</h3><p class="muted" style="margin:0">${esc(C.title)}</p>
+      <div class="ringw">${ring(st.pct)}</div>
+      <p class="muted" style="text-align:center;margin:0 0 12px">${st.done}/${st.tot} mục đã xong</p>
+      ${cont ? `<a class="btn pri" style="width:100%" href="${base}/ly-thuyet/${cont.id}">Tiếp tục học</a>` : ''}
+      <div class="mods"><small class="muted">Các chủ đề</small>${ch.map((c, i) => `<a href="${base}/ly-thuyet/${c.id}"><span class="st ${P.ch[c.id] ? 'ok' : c === cont ? 'half' : ''}"></span><span>${i + 1}. ${c.title}</span></a>`).join('')}</div>
+    </div>
+    <div class="panel"><h3>Thống kê của em</h3><ul class="kv">
+      ${st.fm[1] ? kv('list', 'Dạng bài đã luyện', `${st.fm[0]}/${st.fm[1]}`) : ''}
+      ${st.bank[1] ? kv('pen', 'Bài luyện đã làm', `${st.bank[0]}/${st.bank[1]}`) : ''}
+      ${st.qN ? kv('check', 'Trắc nghiệm đúng', `${st.qOk}/${st.qN}`) : ''}
+      ${st.hy[1] ? kv('star', 'Đề tự chấm đã nộp', `${st.hy[0]}/${st.hy[1]}`) : ''}
+      ${st.hy[0] ? kv('clock', 'Điểm cao nhất', fmtPt(st.best)) : ''}
+      ${st.ex[1] ? kv('book', 'Đề tự luận đã làm', `${st.ex[0]}/${st.ex[1]}`) : ''}
+    </ul></div>
+  </aside></div>`;
 }
 
 /* ---------- lý thuyết ---------- */
@@ -594,31 +700,31 @@ function exams(C, el, id, P, base) {
 /* ---------- hình minh hoạ trang chủ ---------- */
 const HERO = `<svg viewBox="0 0 520 420" role="img" aria-label="Parabol cắt đường thẳng, tứ giác nội tiếp đường tròn và hình trụ 3D">
 <defs><pattern id="hg" width="30" height="30" patternUnits="userSpaceOnUse" y="20"><path d="M30 0H0V30" fill="none" stroke="#ffffff1f"/></pattern>
-<linearGradient id="cy" x1="0" x2="1"><stop offset="0" stop-color="#ffe45c"/><stop offset=".55" stop-color="#fff6c2"/><stop offset="1" stop-color="#e0bd1f"/></linearGradient></defs>
-<rect x="6" y="6" width="508" height="408" rx="18" fill="#17318a"/><rect x="6" y="6" width="508" height="408" rx="18" fill="url(#hg)"/>
+<linearGradient id="cy" x1="0" x2="1"><stop offset="0" stop-color="#ffb15c"/><stop offset=".55" stop-color="#ffe2c2"/><stop offset="1" stop-color="#d9822b"/></linearGradient></defs>
+<rect x="6" y="6" width="508" height="408" rx="18" fill="#2a1f16"/><rect x="6" y="6" width="508" height="408" rx="18" fill="url(#hg)"/>
 <g stroke="#ffffffaa" stroke-width="1.5"><line x1="24" y1="260" x2="300" y2="260"/><line x1="150" y1="398" x2="150" y2="34"/></g>
 <path d="M300 260l-9-5v10zM150 34l-5 9h10z" fill="#ffffffaa"/>
-<path d="M42 65.6Q150 454.4 258 65.6" fill="none" stroke="#ffe45c" stroke-width="4" stroke-linecap="round"/>
+<path d="M42 65.6Q150 454.4 258 65.6" fill="none" stroke="#ffb15c" stroke-width="4" stroke-linecap="round"/>
 <line x1="45" y1="222.5" x2="276" y2="107" stroke="#ff7c72" stroke-width="3.5" stroke-linecap="round"/>
 <g stroke="#ffffff88" stroke-dasharray="4 4"><line x1="90" y1="200" x2="90" y2="260"/><line x1="240" y1="125" x2="240" y2="260"/></g>
-<circle cx="90" cy="200" r="7" fill="#fff" stroke="#17318a" stroke-width="2"/><circle cx="240" cy="125" r="7" fill="#fff" stroke="#17318a" stroke-width="2"/>
+<circle cx="90" cy="200" r="7" fill="#fff" stroke="#2a1f16" stroke-width="2"/><circle cx="240" cy="125" r="7" fill="#fff" stroke="#2a1f16" stroke-width="2"/>
 <g fill="#fff" font-size="14" font-family="inherit"><text x="78" y="282">−2</text><text x="236" y="282">3</text><text x="136" y="278">O</text></g>
-<text x="186" y="60" fill="#ffe45c" font-size="15" font-weight="700">y = ½x²</text>
-<rect x="24" y="300" width="226" height="56" rx="10" fill="#0f2468" stroke="#ffffff33"/>
+<text x="186" y="60" fill="#ffb15c" font-size="15" font-weight="700">y = ½x²</text>
+<rect x="24" y="300" width="226" height="56" rx="10" fill="#1d1611" stroke="#ffffff33"/>
 <text x="38" y="324" fill="#fff" font-size="14">x² − x − 6 = 0</text>
-<text x="38" y="345" fill="#ffe45c" font-size="14" font-weight="700">x₁ + x₂ = 1 · x₁x₂ = −6</text>
+<text x="38" y="345" fill="#ffb15c" font-size="14" font-weight="700">x₁ + x₂ = 1 · x₁x₂ = −6</text>
 <circle cx="400" cy="130" r="74" fill="#ffffff10" stroke="#fff" stroke-width="2.5"/>
-<polygon points="374.7,60.5 330.5,155.3 425.3,199.5 469.5,104.7" fill="#ffe45c22" stroke="#ffe45c" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="374.7,60.5 330.5,155.3 425.3,199.5 469.5,104.7" fill="#ffb15c22" stroke="#ffb15c" stroke-width="3" stroke-linejoin="round"/>
 <g fill="#fff" font-size="14" font-weight="700"><text x="364" y="52">A</text><text x="312" y="162">B</text><text x="424" y="220">C</text><text x="476" y="104">D</text></g>
 <text x="340" y="232" fill="#fff" font-size="13">Â + Ĉ = 180°</text>
-<ellipse cx="400" cy="372" rx="60" ry="16" fill="#c9a514"/>
+<ellipse cx="400" cy="372" rx="60" ry="16" fill="#c06a1c"/>
 <rect x="340" y="282" width="120" height="90" fill="url(#cy)"/>
-<ellipse cx="400" cy="282" rx="60" ry="16" fill="#fff3a8" stroke="#c9a514" stroke-width="2"/>
+<ellipse cx="400" cy="282" rx="60" ry="16" fill="#ffd9b0" stroke="#c06a1c" stroke-width="2"/>
 <line x1="400" y1="282" x2="460" y2="282" stroke="#d4302a" stroke-width="3"/><text x="420" y="276" fill="#d4302a" font-size="14" font-weight="800">r</text>
 <line x1="474" y1="282" x2="474" y2="372" stroke="#fff" stroke-width="2"/><text x="480" y="332" fill="#fff" font-size="14" font-weight="700">h</text>
 <text x="300" y="404" fill="#fff" font-size="13">V = πr²h</text>
 </svg>`;
 
-renderNav();
+initShell();
 addEventListener('hashchange', route);
 route();

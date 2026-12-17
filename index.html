@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Học Dễ Hiểu · Ôn thi vào 10 Hưng Yên miễn phí</title>
-<meta name="description" content="Website học miễn phí: Toán 9 ôn thi vào lớp 10 với lý thuyết có hình minh hoạ, 27 dạng bài tổng hợp có lời giải, hình học 3D tương tác, trắc nghiệm chấm ngay và đề thi thử.">
-<meta property="og:title" content="Học Dễ Hiểu · Toán 9 ôn thi vào 10">
-<meta property="og:description" content="Lý thuyết, dạng bài tổng hợp, hình 3D tương tác, trắc nghiệm và đề thi thử. Miễn phí.">
-<meta name="theme-color" content="#1f3fa8">
+<title>HoangEdu · Ôn thi vào 10 Hưng Yên miễn phí</title>
+<meta name="description" content="HoangEdu: học miễn phí Toán, Ngữ văn, Tiếng Anh ôn thi vào lớp 10 Hưng Yên và lớp 10, có đề thi tự chấm, bài luyện có lời giải.">
+<meta property="og:title" content="HoangEdu · Ôn thi vào 10 Hưng Yên">
+<meta property="og:description" content="Toán, Ngữ văn, Tiếng Anh: lý thuyết, bài luyện, đề thi tự chấm. Miễn phí.">
+<meta name="theme-color" content="#f07a1a">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,22 +18,35 @@
 </head>
 <body>
 <a class="skip" href="#app">Bỏ qua, vào nội dung</a>
-<header class="top">
-  <div class="top-in">
-    <a class="brand" href="#/" aria-label="Học Dễ Hiểu, trang chủ">
-      <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#ffe45c"/><path d="M8 12c5-2 9-1 12 2 3-3 7-4 12-2v17c-5-2-9-1-12 2-3-3-7-4-12-2z" fill="#1f3fa8"/><path d="M20 14v17" stroke="#ffe45c" stroke-width="2"/></svg>
-      <span>Học <b>Dễ Hiểu</b></span>
+<div class="shell">
+  <aside class="sb" id="sb" aria-label="Thanh điều hướng">
+    <a class="brand" href="#/" aria-label="HoangEdu, trang chủ">
+      <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#f07a1a"/><path d="M8 12c5-2 9-1 12 2 3-3 7-4 12-2v17c-5-2-9-1-12 2-3-3-7-4-12-2z" fill="#fff"/><path d="M20 14v17" stroke="#f07a1a" stroke-width="2"/></svg>
+      <span>Hoang<b>Edu</b></span>
     </a>
-    <nav class="mainnav" aria-label="Môn học"><a href="#/" data-nav="home">Trang chủ</a></nav>
+    <nav id="sbnav" aria-label="Môn học và mục học"></nav>
+    <div id="sbfoot"></div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="mainc">
+    <header class="tb">
+      <button class="menu" id="menu" aria-label="Mở menu" aria-controls="sb" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <a class="mbrand" href="#/">Hoang<b>Edu</b></a>
+      <div class="tbt" id="tbt"></div>
+      <div class="search" role="search">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="q" type="search" placeholder="Tìm bài học, dạng bài…" aria-label="Tìm bài học" autocomplete="off">
+        <div class="sres" id="sres" hidden></div>
+      </div>
+      <div class="hi"><span class="av" aria-hidden="true">H</span><span><small>Chào em,</small><b>Học vui nhé!</b></span></div>
+    </header>
+    <main id="app" tabindex="-1"><div class="loading">Đang tải…</div></main>
+    <footer class="foot">
+      <div><b>HoangEdu</b> · Website học miễn phí, nội dung theo chương trình GDPT 2018, bám sát đề tuyển sinh lớp 10 Hưng Yên.</div>
+      <div class="muted">Thấy lỗi sai? Hãy báo cho thầy cô hoặc người chia sẻ trang để sửa. Chúc các em học tốt!</div>
+    </footer>
   </div>
-</header>
-<main id="app" tabindex="-1"><div class="loading">Đang tải…</div></main>
-<footer class="foot">
-  <div class="foot-in">
-    <div><b>Học Dễ Hiểu</b> là website học miễn phí cho học sinh. Nội dung Toán theo chương trình GDPT 2018.</div>
-    <div class="muted">Thấy lỗi sai? Hãy báo cho thầy cô hoặc người chia sẻ trang để sửa. Chúc các em học tốt!</div>
-  </div>
-</footer>
+</div>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 <script type="module" src="assets/app.js"></script>
