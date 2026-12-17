@@ -42,6 +42,7 @@ export async function firebaseBackend(cfg) {
         await Au.signOut(sa);
         const old = await F.getDocs(F.query(F.collection(db, 'users'), F.where('username', '==', username)));
         await F.setDoc(uref(c.user.uid), { username, name, role, cls, courses: courses || [], disabled: false, createdAt: Date.now() });
+        await F.setDoc(F.doc(db, 'secrets', c.user.uid), { pass, at: Date.now() }).catch(e => console.error(e));
         // tài khoản cũ cùng tên (đã xoá trong Firebase Console để đặt lại mật khẩu): chuyển tiến độ sang
         for (const d of old.docs) if (d.id !== c.user.uid) {
           const p = await F.getDoc(pref(d.id));
@@ -62,7 +63,11 @@ export async function firebaseBackend(cfg) {
       const u = auth.currentUser;
       await Au.reauthenticateWithCredential(u, Au.EmailAuthProvider.credential(u.email, oldPass));
       await Au.updatePassword(u, newPass);
+      await F.setDoc(F.doc(db, 'secrets', u.uid), { pass: newPass, at: Date.now() }).catch(e => console.error(e));
     },
+    /* mật khẩu đã lưu để admin xem lại (secrets/{uid}, chỉ admin đọc) */
+    async getSecret(uid) { const s = await F.getDoc(F.doc(db, 'secrets', uid)); return s.exists() ? s.data().pass : null; },
+    async listSecrets() { return Object.fromEntries((await F.getDocs(F.collection(db, 'secrets'))).docs.map(d => [d.id, d.data().pass])); },
     /* tài liệu thầy cô: materials/{id} */
     async listMaterials(courses) {
       const col = F.collection(db, 'materials'), rd = q => F.getDocs(q).then(r => r.docs.map(d => ({ id: d.id, ...d.data() })));
@@ -114,7 +119,7 @@ export function localBackend() {
       const uid = await make(d, { username, name, pass, role: 'admin' }); d.setup = true; save(d);
       localStorage.setItem(SK, uid); emit();
     },
-    async createUser(o) { const d = load(); const uid = await make(d, o); save(d); return uid; },
+    async createUser(o) { const d = load(); const uid = await make(d, o); (d.secrets = d.secrets || {})[uid] = o.pass; save(d); return uid; },
     async listUsers() { return Object.entries(load().users).map(([id, u]) => pub(id, u)); },
     async getUser(uid) { const u = load().users[uid]; return u ? pub(uid, u) : null; },
     async setUser(uid, patch) { const d = load(); Object.assign(d.users[uid], patch); save(d); },
@@ -125,8 +130,10 @@ export function localBackend() {
       const d = load(), id = localStorage.getItem(SK), u = d.users[id];
       if (!u || u.pass !== await hash(oldPass)) throw err('auth/invalid-credential');
       if (newPass.length < 6) throw err('auth/weak-password');
-      u.pass = await hash(newPass); save(d);
+      u.pass = await hash(newPass); (d.secrets = d.secrets || {})[id] = newPass; save(d);
     },
+    async getSecret(uid) { return (load().secrets || {})[uid] || null; },
+    async listSecrets() { return { ...(load().secrets || {}) }; },
     async listMaterials(courses) {
       const M = Object.entries(load().materials || {}).map(([id, m]) => ({ id, ...m }));
       return courses === null ? M : M.filter(m => m.published && (!courses || courses.includes(m.course)));

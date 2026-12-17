@@ -313,6 +313,7 @@ export async function renderAdmin(id) {
   await flush();
   const [users, courses] = await Promise.all([AUTH.be.listUsers(), loadAll()]);
   const progs = await Promise.all(users.map(u => AUTH.be.getProgress(u.uid).catch(() => null)));
+  const pw = await AUTH.be.listSecrets().catch(() => ({}));
   const rows = users.map((u, i) => ({ u, P: progs[i], m: summary(courses, progs[i], u) }))
     .sort((a, b) => (a.u.role === 'admin') - (b.u.role === 'admin') || (b.u.lastSeen || 0) - (a.u.lastSeen || 0));
   const studs = rows.filter(r => r.u.role !== 'admin');
@@ -341,7 +342,7 @@ export async function renderAdmin(id) {
     const L = rows.filter(r => (!q || cleanName((r.u.name || '') + ' ' + r.u.username).includes(q)) && (!c || r.u.cls === c));
     ut.innerHTML = L.length ? `<div class="uh"><span>Học sinh</span><span>Tiến độ các khoá</span><span>Thi thử</span><span>Lần cuối vào</span></div>` + L.map(({ u, m }) => `
       <a class="ur ${u.disabled ? 'off' : ''}" href="#/quan-ly/${u.uid}">
-        <span class="who"><span class="av sm">${esc((u.name || u.username)[0].toUpperCase())}</span><span><b>${esc(u.name || u.username)}</b><small>@${esc(u.username)}${u.cls ? ' · ' + esc(u.cls) : ''}${u.role === 'admin' ? ' · Quản lý' : ''}${u.disabled ? ' · Đang khoá' : ''}</small><small class="acc">Học: ${esc(accessLabel(u))}</small></span></span>
+        <span class="who"><span class="av sm">${esc((u.name || u.username)[0].toUpperCase())}</span><span><b>${esc(u.name || u.username)}</b><small>@${esc(u.username)}${u.cls ? ' · ' + esc(u.cls) : ''}${u.role === 'admin' ? ' · Quản lý' : ''}${u.disabled ? ' · Đang khoá' : ''}</small><small class="acc">Học: ${esc(accessLabel(u))}</small>${pw[u.uid] ? `<small class="acc">Mật khẩu: <code>${esc(pw[u.uid])}</code></small>` : ''}</span></span>
         <span class="minis">${m.per.length ? '' : '<small class="muted">Chưa được mở khoá nào</small>'}${m.per.map(o => `<span title="${esc(o.C.title)}: ${o.st.pct}%"><i>${esc((o.s.short || o.s.name))} ${esc(o.c.grade.replace('Lớp ', ''))}</i><span class="bar"><i style="width:${o.st.pct}%"></i></span><em>${o.st.pct}%</em></span>`).join('')}</span>
         <span class="sc">${m.sub ? `<b>${X.fmtPt(m.best)}</b><small>cao nhất · ${m.sub} đề</small>` : '<small class="muted">Chưa thi</small>'}</span>
         <span class="seen"><b>${ago(u.lastSeen)}</b><small>${esc(u.lastDevice || '')}</small></span>
@@ -351,6 +352,24 @@ export async function renderAdmin(id) {
   app.querySelector('#fq').addEventListener('input', draw);
   app.querySelector('#fc')?.addEventListener('change', draw);
   app.querySelector('#new').addEventListener('click', () => newUserForm(app.querySelector('#nu'), classes));
+}
+/* ---------- khung thông tin đăng nhập có nút sao chép ---------- */
+const SITE = () => location.origin + location.pathname;
+async function copyText(t, btn, ok) {
+  try { await navigator.clipboard.writeText(t); }
+  catch { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  const old = btn.textContent; btn.textContent = ok; setTimeout(() => { btn.textContent = old; }, 1800);
+}
+function credHTML(u, pass) {
+  const { esc } = X;
+  const lines = [['Trang web', SITE()], ['Tên đăng nhập', u.username], ['Mật khẩu', pass]];
+  return `<div class="creds">${lines.map(([k, v], i) => `<div class="cr"><small>${k}</small>${v ? `<code>${esc(v)}</code><button type="button" class="btn sm" data-cp="${i}">Sao chép</button>` : `<span class="muted small">Chưa lưu: tài khoản tạo trước khi có tính năng này. Xem cách lấy lại bên dưới.</span>`}</div>`).join('')}</div>`;
+}
+function wireCred(root, u, pass) {
+  const lines = [SITE(), u.username, pass];
+  root.querySelectorAll('[data-cp]').forEach(b => b.addEventListener('click', () => copyText(lines[+b.dataset.cp], b, 'Đã chép')));
+  const all = `Chào ${u.name || u.username}, đây là tài khoản học trên HoangEdu:\nTrang web: ${SITE()}\nTên đăng nhập: ${u.username}` + (pass ? `\nMật khẩu: ${pass}` : '') + (u.role === 'admin' ? '' : `\nĐược học: ${accessLabel(u)}`) + '\nVào trang web, nhập tên đăng nhập và mật khẩu để học nhé.';
+  root.querySelector('[data-cpall]')?.addEventListener('click', e => copyText(all, e.target, 'Đã sao chép, dán vào Zalo nhé'));
 }
 function newUserForm(box, classes) {
   const { esc } = X;
@@ -385,22 +404,14 @@ function newUserForm(box, classes) {
     busy(b, true, 'Đang tạo…');
     try {
       await AUTH.be.createUser({ username: u, name: n1.value.trim() || u, pass: p, role, cls: $('#n4').value.trim(), courses });
-      const site = location.origin + location.pathname, who = n1.value.trim() || u;
-      const lines = [['Trang web', site], ['Tên đăng nhập', u], ['Mật khẩu', p]];
-      const all = `Chào ${who}, đây là tài khoản học trên HoangEdu:\n` + lines.map(([k, v]) => `${k}: ${v}`).join('\n') + (role === 'admin' ? '' : `\nĐược học: ${accessLabel({ role, courses })}`) + '\nVào trang web, nhập tên đăng nhập và mật khẩu để học nhé.';
-      $('#made').innerHTML = `<div class="made"><b>✅ Đã tạo tài khoản cho ${esc(who)}</b>
-        <p class="small" style="margin:0">Gửi 3 thông tin này cho học sinh. <b>Ghi lại mật khẩu ngay</b>: đóng khung này rồi sẽ không xem lại được.</p>
-        <div class="creds">${lines.map(([k, v], i) => `<div class="cr"><small>${k}</small><code>${esc(v)}</code><button type="button" class="btn sm" data-cp="${i}">Sao chép</button></div>`).join('')}</div>
-        <span><button type="button" class="btn sm pri" id="cpy">Sao chép tất cả để gửi Zalo</button> <button type="button" class="btn sm" id="more">Tạo thêm</button> <button type="button" class="btn sm" id="done">Xong, tải lại danh sách</button></span></div>`;
+      const nu = { username: u, name: n1.value.trim() || u, role, courses };
+      $('#made').innerHTML = `<div class="made"><b>✅ Đã tạo tài khoản cho ${esc(nu.name)}</b>
+        <p class="small" style="margin:0">Gửi 3 thông tin này cho học sinh. Mật khẩu cũng được lưu để thầy cô xem lại trong trang của học sinh.</p>
+        ${credHTML(nu, p)}
+        <span><button type="button" class="btn sm pri" data-cpall>Sao chép tất cả để gửi Zalo</button> <button type="button" class="btn sm" id="more">Tạo thêm</button> <button type="button" class="btn sm" id="done">Xong, tải lại danh sách</button></span></div>`;
       $('#nf').style.display = 'none';
       $('#made').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      const copy = async (t, btn, ok) => {
-        try { await navigator.clipboard.writeText(t); }
-        catch { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
-        const old = btn.textContent; btn.textContent = ok; setTimeout(() => { btn.textContent = old; }, 1800);
-      };
-      box.querySelectorAll('[data-cp]').forEach(btn => btn.addEventListener('click', () => copy(lines[+btn.dataset.cp][1], btn, 'Đã chép')));
-      $('#cpy').addEventListener('click', ev => copy(all, ev.target, 'Đã sao chép, dán vào Zalo nhé'));
+      wireCred($('#made'), nu, p);
       $('#more').addEventListener('click', () => newUserForm(box, classes));
       $('#done').addEventListener('click', () => X.route());
     } catch (x) { er.textContent = msg(x); busy(b, false, 'Tạo tài khoản'); }
@@ -423,7 +434,7 @@ function evText(e, byS) {
 async function renderStudent(uid) {
   const { app, esc, setTop, ring } = X;
   app.innerHTML = '<div class="pad body"><p class="muted">Đang tải…</p></div>';
-  const [u, P, courses] = await Promise.all([AUTH.be.getUser(uid), AUTH.be.getProgress(uid).catch(() => null), loadAll()]);
+  const [u, P, courses, pass] = await Promise.all([AUTH.be.getUser(uid), AUTH.be.getProgress(uid).catch(() => null), loadAll(), AUTH.be.getSecret(uid).catch(() => null)]);
   if (!u) { setTop('Không tìm thấy tài khoản'); app.innerHTML = '<div class="pad"><a class="btn" href="#/quan-ly">Về danh sách</a></div>'; return; }
   const m = summary(courses, P, u), S = rowStore(P?.data), byS = Object.fromEntries(courses.map(o => [o.c.slug, o]));
   setTop(u.name || u.username, `@${u.username}${u.cls ? ' · Lớp ' + u.cls : ''} · ${u.role === 'admin' ? 'Quản lý' : 'Học sinh'}${u.disabled ? ' · Đang khoá' : ''}`, `<a href="#/">Trang chủ</a> › <a href="#/quan-ly">Quản lý học sinh</a>`);
@@ -433,6 +444,9 @@ async function renderStudent(uid) {
   const exRows = courses.flatMap(o => o.C.hy ? o.C.hy.exams.map((x, k) => ({ o, x, st: S.get(`hy:${o.c.slug}:${k}`, {}) })).filter(r => r.st.sub || r.st.start) : []);
   const me = AUTH.user.uid === uid;
   app.innerHTML = `<div class="pad body"><div class="dash"><div class="dmain">
+    <div class="panel made" id="acc"><b>Thông tin đăng nhập</b>${credHTML(u, pass)}
+      <span><button type="button" class="btn sm pri" data-cpall>Sao chép tất cả để gửi Zalo</button></span>
+      ${pass ? '' : `<p class="small muted" style="margin:0">Muốn có mật khẩu cho tài khoản này: vào Firebase Console › Authentication, xoá tài khoản <b>${esc(u.username)}</b>, rồi tạo lại trên trang với cùng tên đăng nhập. Tiến độ học được giữ nguyên.</p>`}</div>
     <div class="tiles">
       <div class="tile"><small>Lý thuyết đã học</small><b>${m.learned}/${m.totalCh}</b><span>chủ đề, tất cả các khoá</span></div>
       <div class="tile"><small>Đề tự chấm đã nộp</small><b>${m.sub}</b><span>${m.sub ? 'trung bình ' + X.fmtPt(m.avg) + ' điểm' : 'chưa nộp đề nào'}</span></div>
@@ -472,6 +486,7 @@ async function renderStudent(uid) {
   </aside></div></div>`;
   const ee = app.querySelector('#ee'), epk = app.querySelector('#epk');
   wirePicker(epk);
+  wireCred(app.querySelector('#acc'), u, pass);
   app.querySelector('#e3').addEventListener('change', ev => { epk.hidden = ev.target.value === 'admin'; });
   app.querySelector('#ef').addEventListener('submit', async e => {
     e.preventDefault(); const b = app.querySelector('#eb');

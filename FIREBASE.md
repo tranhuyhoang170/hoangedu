@@ -29,3 +29,8 @@ Vào **Soạn tài liệu** ở menu trái (chỉ tài khoản quản lý thấy
 3. Bấm **Đăng cho học sinh**: chỉ học sinh được học khoá đó thấy ở mục **Tài liệu thầy cô**, máy tự chấm phần trắc nghiệm.
 
 Luật bảo mật cần thêm khối `materials` (đã có trong `firestore.rules`): dán toàn bộ file vào Firestore › Rules rồi bấm Publish.
+
+## Xem lại mật khẩu học sinh
+
+Mật khẩu của tài khoản tạo trên trang (và khi học sinh tự đổi) được lưu trong `secrets/{uid}`, chỉ admin đọc được. Mật khẩu hiện ở danh sách học sinh và trong trang của từng em, kèm nút sao chép để gửi qua Zalo.
+Tài khoản tạo trước khi có tính năng này chưa có mật khẩu lưu: xoá tài khoản đó trong Firebase Console › Authentication rồi tạo lại trên trang với cùng tên đăng nhập; tiến độ học được giữ nguyên.
