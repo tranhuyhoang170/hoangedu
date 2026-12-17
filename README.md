@@ -30,6 +30,7 @@ Công thức viết trong chuỗi ``String.raw`...` `` với `\( ... \)` (cùng 
 - **Toán 9 · Ôn thi vào 10 (Hưng Yên):** đề trắc nghiệm 90 phút tự chấm (26 + 2 đúng/sai + 6 trả lời ngắn), 89 bài luyện dạng đề, lý thuyết, hình 3D, hướng dẫn bấm máy.
 - **Ngữ văn 9 · Ôn thi vào 10 (Hưng Yên):** 11 chủ đề kiến thức, 14 dạng câu hỏi có bài mẫu, 36 câu trắc nghiệm tiếng Việt, 4 đề tự luận 120 phút có hướng dẫn chấm.
 - **Toán 10:** 12 chủ đề, 26 câu trắc nghiệm nhanh, 2 đề kiểm tra tự chấm theo định dạng mới (12 + 4 đúng/sai + 6 trả lời ngắn).
+- **Tiếng Anh 9 · Ôn thi vào 10 (Hưng Yên):** 11 chủ đề ngữ pháp và kĩ năng, 30 câu trắc nghiệm nhanh, 2 đề 40 câu 60 phút tự chấm.
 - **Ngữ văn 10:** 6 chủ đề theo thể loại và kĩ năng, trắc nghiệm, đề kiểm tra.
 
 Ngữ liệu đọc hiểu môn Văn do Học Dễ Hiểu tự biên soạn hoặc trích văn học dân gian, trung đại (thuộc phạm vi công cộng). Các đề là đề luyện theo định dạng, không phải đề chính thức.

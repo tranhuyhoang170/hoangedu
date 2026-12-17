@@ -301,3 +301,6 @@ kbd{display:inline-block;min-width:1.9em;padding:2px 7px;border-radius:7px;borde
 @keyframes fl{0%,60%{box-shadow:0 0 0 4px var(--hi)}100%{box-shadow:none}}
 @media(max-width:560px){.tfr{grid-template-columns:1fr}}
 .pic.txt{display:grid;place-items:center;font-size:54px;font-weight:800;color:var(--brand);background:linear-gradient(135deg,var(--soft),var(--bg))}
+.exam .pre{margin:26px 0 8px;padding:14px 16px;border-left:4px solid var(--blue);background:var(--soft);border-radius:8px;line-height:1.7}
+.exam .pre h4{margin:0 0 6px}
+.exam .pre p{margin:6px 0}

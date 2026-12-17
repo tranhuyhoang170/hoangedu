@@ -19,6 +19,6 @@ export const catalog = {
         10: 'Thần thoại, sử thi, thơ Đường luật, truyện, văn bản nghị luận và thông tin; kĩ năng viết.' }) },
     { id: 'ly', name: 'Vật lý', short: 'Lý', color: '#7a3fb0', desc: 'Cơ, nhiệt, điện, quang.', courses: g('ly', 'Vật lý') },
     { id: 'hoa', name: 'Hoá học', short: 'Hoá', color: '#c2650a', desc: 'Chất, phản ứng, hoá vô cơ và hữu cơ.', courses: g('hoa', 'Hoá học') },
-    { id: 'anh', name: 'Tiếng Anh', short: 'Anh', color: '#0f7a5a', desc: 'Ngữ pháp, từ vựng, phát âm, đọc hiểu, viết.', courses: g('anh', 'Tiếng Anh') }
+    { id: 'anh', name: 'Tiếng Anh', short: 'Anh', color: '#0f7a5a', desc: 'Ngữ pháp, từ vựng, phát âm, đọc hiểu, viết.', courses: g('anh', 'Tiếng Anh', { 9: 1 }, { 9: 'Theo đề Hưng Yên: 2 đề 40 câu 60 phút tự chấm, ngữ pháp trọng tâm, giao tiếp, đọc hiểu.' }) }
   ]
 };

@@ -126,8 +126,8 @@ function renderHome() {
     <div class="wrap hero">
       <div>
         <h1>Học dễ hiểu, <em>miễn phí</em> cho mọi học sinh</h1>
-        <p class="lead">Ôn thi vào lớp 10 bám sát đề tỉnh Hưng Yên (gồm cả khu vực Thái Bình cũ): Toán thi trắc nghiệm 90 phút có phòng thi tự chấm, Ngữ văn tự luận 120 phút có bài mẫu và hướng dẫn chấm. Có thêm Toán 10, Ngữ văn 10 để học tiếp.</p>
-        <div class="stats"><div><b>4</b>khoá học đang mở</div><div><b>89</b>bài Toán dạng đề</div><div><b>5</b>đề tự chấm</div><div><b>4</b>đề Văn Hưng Yên</div></div>
+        <p class="lead">Ôn thi vào lớp 10 bám sát đề tỉnh Hưng Yên (gồm cả khu vực Thái Bình cũ): Toán thi trắc nghiệm 90 phút có phòng thi tự chấm, Ngữ văn tự luận 120 phút có bài mẫu và hướng dẫn chấm, Tiếng Anh 40 câu 60 phút tự chấm. Có thêm Toán 10, Ngữ văn 10 để học tiếp.</p>
+        <div class="stats"><div><b>5</b>khoá học đang mở</div><div><b>89</b>bài Toán dạng đề</div><div><b>7</b>đề tự chấm</div><div><b>4</b>đề Văn Hưng Yên</div></div>
         <div class="btns"><a class="btn yel" href="#/toan-9/de-hung-yen">Thi thử Toán Hưng Yên</a><a class="btn ghost" href="#/van-9">Ôn Văn vào 10</a></div>
       </div>
       ${HERO}
@@ -136,7 +136,7 @@ function renderHome() {
   <section class="band">
     <div class="wrap">
       <h2>Chọn môn và lớp</h2>
-      <p class="lead">Đang mở Toán và Ngữ văn lớp 9, lớp 10. Vật lý, Hoá học, Tiếng Anh và các lớp 11, 12 đang được soạn.</p>
+      <p class="lead">Đang mở Toán, Ngữ văn lớp 9 và lớp 10, Tiếng Anh lớp 9. Vật lý, Hoá học và các lớp 11, 12 đang được soạn.</p>
       <div class="subjects">${catalog.subjects.map(s => `
         <div class="subject">
           <div><div class="name"><span class="dot" style="background:${s.color}">${esc(s.name[0])}</span><h3 style="margin:0">${esc(s.name)}</h3></div><p class="muted" style="margin-top:8px;font-size:15px">${esc(s.desc)}</p></div>
@@ -483,21 +483,21 @@ function hyExam(C, el, id, P, base) {
   <div class="ebar"><span class="clock" id="clock"></span><span id="cnt" class="muted" style="font-size:14px"></span><span class="sp"></span>
     ${S.sub ? `<button class="btn sm pri" id="again">Làm lại đề này</button>` : `<button class="btn sm pri" id="go">${S.start ? 'Nộp bài' : 'Bắt đầu làm bài'}</button>`}
     <a class="btn sm" href="${base}/${sec}">Danh sách đề</a></div>
-  ${G ? `<div class="result"><div class="big">${fmtPt(G.total)}<small>/10 điểm</small></div><div class="parts3"><div><b>${fmtPt(G.p1)}</b>/${fmtPt(G.m1)}<span>Phần I · đúng ${G.mc.filter(Boolean).length}/${E.mc.length} câu</span></div><div><b>${fmtPt(G.p2)}</b>/${fmtPt(G.m2)}<span>Phần II · đúng ${G.tf.flat().filter(Boolean).length}/${E.tf.length * 4} ý</span></div><div><b>${fmtPt(G.p3)}</b>/${fmtPt(G.m3)}<span>Phần III · đúng ${G.sa.filter(Boolean).length}/${E.sa.length} câu</span></div></div><p class="muted" style="margin:8px 0 0;font-size:14px">Câu sai được tô đỏ, đáp án đúng tô xanh. Đọc giải thích bên dưới từng câu.</p></div>` : ''}
+  ${G ? `<div class="result"><div class="big">${fmtPt(G.total)}<small>/10 điểm</small></div><div class="parts3"${!E.tf.length && !E.sa.length ? ' style="display:none"' : ''}><div><b>${fmtPt(G.p1)}</b>/${fmtPt(G.m1)}<span>Phần I · đúng ${G.mc.filter(Boolean).length}/${E.mc.length} câu</span></div>${E.tf.length ? `<div><b>${fmtPt(G.p2)}</b>/${fmtPt(G.m2)}<span>Phần II · đúng ${G.tf.flat().filter(Boolean).length}/${E.tf.length * 4} ý</span></div>` : ''}${E.sa.length ? `<div><b>${fmtPt(G.p3)}</b>/${fmtPt(G.m3)}<span>Phần III · đúng ${G.sa.filter(Boolean).length}/${E.sa.length} câu</span></div>` : ''}</div>${!E.tf.length && !E.sa.length ? `<p style="margin:6px 0 0">Đúng <b>${G.mc.filter(Boolean).length}/${E.mc.length}</b> câu.</p>` : ''}<p class="muted" style="margin:8px 0 0;font-size:14px">Câu sai được tô đỏ, đáp án đúng tô xanh. Đọc giải thích bên dưới từng câu.</p></div>` : ''}
   <div class="exam hy ${S.start || S.sub ? '' : 'locked'}">
     <div class="head"><b>${esc(E.title.toUpperCase())}</b><span class="muted">Môn ${esc(C.subjectName || "Toán")} · Thời gian làm bài ${F.minutes} phút</span></div>
     ${!S.start && !S.sub ? `<div class="cover"><p>Đề có ${E.mc.length + E.tf.length + E.sa.length} câu. Khi bấm <b>Bắt đầu làm bài</b>, đồng hồ ${F.minutes} phút sẽ chạy. Hết giờ máy tự nộp bài.</p><button class="btn pri" id="go2">Bắt đầu làm bài</button></div>` : ''}
     <h3 class="ph">${esc(F.parts[0][0])}</h3><p class="muted">${F.parts[0][1]}</p>
-    ${E.mc.map((q, i) => `<div class="hq ${G ? (G.mc[i] ? 'good' : 'bad') : ''}"><div class="ask"><b>Câu ${i + 1}.</b> ${q[0]}</div>
+    ${E.mc.map((q, i) => `${q[4] ? `<div class="pre">${q[4]}</div>` : ''}<div class="hq ${G ? (G.mc[i] ? 'good' : 'bad') : ''}"><div class="ask"><b>Câu ${i + 1}.</b> ${q[0]}</div>
       <div class="opts four">${q[1].map((o, j) => `<button class="opt ${G && j === q[2] ? 'ok' : ''} ${G && S.a.mc[i] === j && j !== q[2] ? 'no' : ''}" data-mc="${i}" data-j="${j}" aria-pressed="${S.a.mc[i] === j}" ${G ? 'disabled' : ''}>${L[j]}. ${o}</button>`).join('')}</div>
       ${G ? `<div class="why"><b>Đáp án ${L[q[2]]}.</b> ${q[3]}</div>` : ''}</div>`).join('')}
-    <h3 class="ph">${esc(F.parts[1][0])}</h3><p class="muted">${F.parts[1][1]}</p>
+    ${E.tf.length ? `<h3 class="ph">${esc(F.parts[1][0])}</h3><p class="muted">${F.parts[1][1]}</p>` : ''}
     ${E.tf.map((t, i) => `<div class="hq"><div class="ask"><b>Câu ${i + 1}.</b> ${t.stem}</div>
       <div class="tfl">${t.items.map((it, j) => { const v = (S.a.tf[i] || {})[j]; return `<div class="tfr ${G ? (G.tf[i][j] ? 'good' : 'bad') : ''}"><span class="st"><b>${'abcd'[j]})</b> ${it[0]}</span>
         <span class="tfb"><button class="opt sm ${G && it[1] ? 'ok' : ''} ${G && v === true && !it[1] ? 'no' : ''}" data-tf="${i}" data-j="${j}" data-v="1" aria-pressed="${v === true}" ${G ? 'disabled' : ''}>Đúng</button><button class="opt sm ${G && !it[1] ? 'ok' : ''} ${G && v === false && it[1] ? 'no' : ''}" data-tf="${i}" data-j="${j}" data-v="0" aria-pressed="${v === false}" ${G ? 'disabled' : ''}>Sai</button></span>
         ${G ? `<div class="why"><b>${it[1] ? 'Đúng.' : 'Sai.'}</b> ${it[2]}</div>` : ''}</div>`; }).join('')}</div>
       ${G ? `<p class="muted" style="font-size:14px;margin:6px 0 0">Câu này được ${fmtPt(TF_PTS[G.tf[i].filter(Boolean).length])} điểm.</p>` : ''}</div>`).join('')}
-    <h3 class="ph">${esc(F.parts[2][0])}</h3><p class="muted">${F.parts[2][1]}</p>
+    ${E.sa.length ? `<h3 class="ph">${esc(F.parts[2][0])}</h3><p class="muted">${F.parts[2][1]}</p>` : ''}
     ${E.sa.map((q, i) => `<div class="hq ${G ? (G.sa[i] ? 'good' : 'bad') : ''}"><div class="ask"><b>Câu ${i + 1}.</b> ${q[0]}</div>
       <label class="sa">Đáp số: <input inputmode="decimal" data-sa="${i}" value="${esc(S.a.sa[i] ?? '')}" ${G ? 'disabled' : ''} autocomplete="off"></label>
       ${G ? `<div class="why"><b>Đáp số đúng: ${esc(q[1])}.</b> ${q[2]}</div>` : ''}</div>`).join('')}
