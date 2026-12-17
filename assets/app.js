@@ -130,7 +130,7 @@ function renderSide(slug, section) {
   const C = f && f.c.ready ? cache[slug] : null;
   const item = (href, ic, label, on, extra = '') => `<a href="${href}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${si(ic)}<span>${label}</span>${extra}</a>`;
   let h = item('#/', 'home', 'Trang chủ', !slug);
-  if (AUTH.user?.role === 'admin') h += item('#/quan-ly', 'users', 'Quản lý học sinh', slug === 'quan-ly' && section !== 'tai-lieu') + item('#/quan-ly/tai-lieu', 'pen', 'Soạn tài liệu, giải đề', slug === 'quan-ly' && section === 'tai-lieu');
+  if (AUTH.user?.role === 'admin') h += item('#/quan-ly', 'users', 'Quản lý học sinh', slug === 'quan-ly' && section !== 'tai-lieu') + item('#/quan-ly/tai-lieu', 'pen', 'Soạn tài liệu', slug === 'quan-ly' && section === 'tai-lieu');
   if (AUTH.user) h += item('#/tai-lieu', 'list', 'Tài liệu thầy cô', slug === 'tai-lieu') + item('#/tai-khoan', 'user', 'Tài khoản của em', slug === 'tai-khoan');
   if (C) {
     h += `<div class="sbh">${esc(f.s.short || f.s.name)} ${esc(f.c.grade.replace('Lớp ', ''))} · mục học</div>`;

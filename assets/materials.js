@@ -1,15 +1,10 @@
-/* Tài liệu thầy cô: admin tải đề (PDF hoặc ảnh) lên, Claude đọc chữ + công thức và giải,
-   admin xem lại, sửa, chọn khoá rồi đăng. Học sinh được học khoá đó sẽ thấy và làm bài.
-   Khoá API Claude chỉ nằm trong trình duyệt của admin (localStorage 'hdh-claude-key'),
-   không lưu lên Firebase, không nằm trong mã nguồn. */
+/* Tài liệu thầy cô: admin tự nhập đề và lời giải (hoặc nhờ người soạn sẵn rồi dán vào),
+   chọn khoá rồi đăng. Học sinh được học khoá đó sẽ thấy và làm bài, máy tự chấm. */
 import { AUTH, canSee } from './auth.js';
 
 let X;
 export function initMaterials(ctx) { X = ctx; }
 
-const KEY = 'hdh-claude-key';
-const MODEL = 'claude-opus-5-5';
-const SDK = 'https://esm.sh/@anthropic-ai/sdk';
 const L4 = 'ABCD';
 
 const tx = s => X.esc(s ?? '').replace(/\n/g, '<br>');
@@ -97,37 +92,28 @@ export async function renderMaterialsAdmin(id) {
   if (AUTH.user?.role !== 'admin') return noRight();
   if (id) return editMaterial(id);
   const { app, esc, setTop } = X;
-  setTop('Soạn tài liệu, giải đề', 'Tải đề PDF hoặc ảnh chụp lên: máy đọc chữ, công thức và giải từng câu. Thầy cô xem lại rồi đăng cho học sinh.', `<a href="#/">Trang chủ</a> › <a href="#/quan-ly">Quản lý</a>`);
+  setTop('Soạn tài liệu', 'Nhập đề, đáp án và lời giải, chọn khoá rồi đăng cho học sinh', `<a href="#/">Trang chủ</a> › <a href="#/quan-ly">Quản lý</a>`);
   document.title = 'Soạn tài liệu · HoangEdu';
-  const key = localStorage.getItem(KEY) || '';
   app.innerHTML = `<div class="pad body">
-    <div class="panel tlk">
-      <h3 style="margin-top:0">1. Khoá API Claude</h3>
-      ${key ? `<p style="margin:0">Đã lưu khoá trên máy này (<code>…${esc(key.slice(-4))}</code>). <button class="linkb" id="kdel">Xoá khoá khỏi máy này</button></p>`
-        : `<p class="muted small">Máy dùng Claude của Anthropic để đọc và giải đề, trả phí theo lượt dùng vào tài khoản của thầy cô (thường khoảng 0,2 đến 1 USD một đề). Tạo khoá ở <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> rồi dán vào đây. Khoá chỉ được lưu trong trình duyệt của máy này, không gửi lên trang web hay cho học sinh.</p>
-        <div class="filt"><input id="kin" type="password" autocomplete="off" placeholder="sk-ant-…" aria-label="Khoá API Claude"><button class="btn pri" id="ksave">Lưu khoá</button></div>`}
-    </div>
-    <div class="panel">
-      <h3 style="margin-top:0">2. Tải đề lên</h3>
-      <div class="newu"><div class="grid2">
+    <div class="panel newu">
+      <h3 style="margin-top:0">Tạo tài liệu mới</h3>
+      <div class="grid2">
+        <label class="fld"><span>Tên tài liệu</span><input id="nt" placeholder="VD: Đề thi thử Toán vào 10 số 1"></label>
         <label class="fld"><span>Dành cho khoá</span><select id="uc">${allCourses().map(({ s, c }) => `<option value="${c.slug}">${esc(s.name)} · ${esc(c.grade)}</option>`).join('')}</select></label>
-        <label class="fld"><span>Nguồn đề (không bắt buộc)</span><input id="us" placeholder="VD: Đề thi thử Sở GD Hưng Yên 2025"></label>
       </div>
-      <label class="fld"><span>File đề: một file PDF, hoặc nhiều ảnh chụp các trang (chụp thẳng, đủ sáng)</span><input id="uf" type="file" accept="application/pdf,image/*" multiple></label>
-      <label class="fld"><span>Dặn thêm cho máy (không bắt buộc)</span><input id="un" placeholder="VD: chỉ lấy phần I và II; đề có đáp án ở trang cuối"></label>
-      <p class="muted small">Chỉ tải đề thầy cô được phép dùng cho học sinh. Hình vẽ trong đề sẽ được mô tả bằng chữ, thầy cô nên xem lại câu có hình.</p>
-      <div class="btns"><button class="btn pri" id="go" ${key ? '' : 'disabled'}>Đọc và giải đề</button><span id="ust" class="muted" role="status"></span></div></div>
+      <div class="btns"><button class="btn pri" id="go">Tạo và bắt đầu soạn</button><span id="ust" class="muted" role="status"></span></div>
+      <p class="muted small" style="margin:0">Tài liệu mới là bản nháp: thêm câu trắc nghiệm, đúng/sai, trả lời ngắn hoặc tự luận, xem trước công thức, rồi bấm “Đăng cho học sinh”.</p>
     </div>
     <div class="sech"><h3>Tài liệu đã soạn</h3><a class="btn" href="#/tai-lieu">Xem như học sinh</a></div>
     <div id="ml"><p class="muted">Đang tải…</p></div>
   </div>`;
-  app.querySelector('#ksave')?.addEventListener('click', () => {
-    const v = app.querySelector('#kin').value.trim();
-    if (!/^sk-ant-/.test(v)) { alert('Khoá API Claude bắt đầu bằng “sk-ant-”. Kiểm tra lại nhé.'); return; }
-    localStorage.setItem(KEY, v); X.route();
+  app.querySelector('#go').addEventListener('click', async e => {
+    e.target.disabled = true;
+    const m = { title: app.querySelector('#nt').value.trim() || 'Tài liệu mới', note: '', minutes: 90, course: app.querySelector('#uc').value, source: '',
+      summary: [], warnings: [], mc: [], tf: [], sa: [], essay: [], published: false, createdAt: Date.now(), createdBy: AUTH.user.uid };
+    try { const id = await AUTH.be.saveMaterial(null, m); location.hash = '#/quan-ly/tai-lieu/' + encodeURIComponent(id); }
+    catch (x) { console.error(x); app.querySelector('#ust').innerHTML = '<span class="err">Không tạo được. Kiểm tra mạng, hoặc luật bảo mật Firestore đã cập nhật chưa (xem FIREBASE.md).</span>'; e.target.disabled = false; }
   });
-  app.querySelector('#kdel')?.addEventListener('click', () => { if (confirm('Xoá khoá API khỏi trình duyệt này? Muốn giải đề tiếp thì phải dán lại.')) { localStorage.removeItem(KEY); X.route(); } });
-  app.querySelector('#go').addEventListener('click', () => upload(app));
   listAdmin(app.querySelector('#ml'));
 }
 
@@ -140,130 +126,6 @@ async function listAdmin(el) {
     <span><b><a href="#/quan-ly/tai-lieu/${encodeURIComponent(m.id)}">${esc(m.title)}</a></b><small>${esc(courseName(m.course))} · ${nQ(m)} câu · ${m.published ? 'Đã đăng' : 'Nháp'} · ${day(m.createdAt)}</small></span>
     <a class="btn sm" href="#/tai-lieu/${encodeURIComponent(m.id)}">Xem</a></div>`).join('')}</div>`
     : '<p class="muted">Chưa có tài liệu nào. Tải đề đầu tiên ở trên.</p>';
-}
-
-/* ---------- đọc file -> khối nội dung gửi cho Claude ---------- */
-const b64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => no(r.error); r.readAsDataURL(f); });
-async function imgBlock(f) {
-  // Thu nhỏ ảnh chụp điện thoại (thường 4000px, vài MB) xuống cạnh dài 2000px: đủ nét để đọc, gửi nhanh hơn.
-  try {
-    const bm = await createImageBitmap(f), k = Math.min(1, 2000 / Math.max(bm.width, bm.height));
-    const cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k);
-    cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height);
-    return { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: cv.toDataURL('image/jpeg', 0.88).split(',')[1] } };
-  } catch {
-    const mt = /image\/(png|gif|webp|jpeg)/.test(f.type) ? f.type : 'image/jpeg';
-    return { type: 'image', source: { type: 'base64', media_type: mt, data: await b64(f) } };
-  }
-}
-
-const SYSTEM = `Bạn là giáo viên giỏi ở Việt Nam, giúp soạn tài liệu ôn tập cho học sinh THCS/THPT.
-Nhiệm vụ: đọc đề trong file đính kèm (PDF hoặc ảnh chụp), chép lại đầy đủ và chính xác từng câu, giải từng câu, rồi trả về đúng cấu trúc JSON đã cho.
-Quy tắc:
-- Viết tiếng Việt có dấu (đề môn Anh thì giữ nguyên tiếng Anh của đề, lời giải bằng tiếng Việt).
-- Mọi công thức, kí hiệu toán viết bằng LaTeX đặt trong \\( ... \\) (trong dòng) hoặc \\[ ... \\] (riêng dòng). Không dùng $...$. Không dùng HTML hay Markdown; xuống dòng bằng kí tự xuống dòng.
-- Xếp câu theo loại:
-  • mc: trắc nghiệm nhiều lựa chọn. opts là nội dung các phương án, KHÔNG kèm chữ "A." "B."; ans là số thứ tự phương án đúng tính từ 0. Câu dùng chung một đoạn văn/bảng (bài đọc tiếng Anh...) thì chép đoạn đó vào passage của câu đầu tiên dùng nó, các câu khác để passage rỗng.
-  • tf: câu đúng/sai gồm phần dẫn (stem) và các ý a), b), c), d); mỗi ý có s (nội dung ý, không kèm "a)"), v (true nếu ý đúng) và why.
-  • sa: câu trả lời ngắn mà đáp số là MỘT con số; ans chỉ ghi con số đó (vd "2,5" hoặc "-3"). Đáp số không phải một số thì xếp vào essay.
-  • essay: bài tự luận; sol là lời giải đầy đủ.
-- Lời giải (why, sol) viết từng bước ngắn gọn, đúng trình độ học sinh, nêu rõ kiến thức hoặc công thức dùng; với câu trắc nghiệm nói vì sao chọn đáp án đó. Có mẹo bấm máy tính Casio thì thêm một dòng.
-- Đề có sẵn đáp án/hướng dẫn chấm thì dùng nhưng vẫn tự kiểm tra; thấy đáp án của đề có vẻ sai thì ghi rõ vào warnings.
-- Câu có hình vẽ: mô tả hình bằng lời trong đề bài (các điểm, độ dài, góc đã cho) để học sinh vẫn làm được; ghi vào warnings số câu có hình.
-- Chữ nào mờ, không đọc chắc chắn thì đoán hợp lý nhất và ghi vào warnings.
-- summary: 3 đến 8 ý kiến thức trọng tâm mà đề này kiểm tra, mỗi ý một câu ngắn.
-- title: tên đề ngắn gọn; note: một câu mô tả (môn, lớp, số câu, dạng); minutes: thời gian làm bài ghi trên đề, không ghi thì ước lượng.
-Không bỏ sót câu nào của đề.`;
-
-const S = { type: 'string' };
-const SCHEMA = {
-  type: 'object', additionalProperties: false,
-  required: ['title', 'note', 'minutes', 'summary', 'warnings', 'mc', 'tf', 'sa', 'essay'],
-  properties: {
-    title: S, note: S, minutes: { type: 'integer' },
-    summary: { type: 'array', items: S }, warnings: { type: 'array', items: S },
-    mc: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['passage', 'q', 'opts', 'ans', 'why'], properties: { passage: S, q: S, opts: { type: 'array', items: S }, ans: { type: 'integer' }, why: S } } },
-    tf: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['stem', 'items'], properties: { stem: S, items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['s', 'v', 'why'], properties: { s: S, v: { type: 'boolean' }, why: S } } } } } },
-    sa: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['q', 'ans', 'why'], properties: { q: S, ans: S, why: S } } },
-    essay: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['q', 'sol'], properties: { q: S, sol: S } } }
-  }
-};
-
-async function askClaude(blocks, extra, onText) {
-  const { default: Anthropic } = await import(SDK);
-  // Trang web tĩnh, không có máy chủ riêng: gọi thẳng từ trình duyệt bằng khoá của chính admin.
-  const client = new Anthropic({ apiKey: localStorage.getItem(KEY), dangerouslyAllowBrowser: true });
-  const stream = client.beta.messages.stream({
-    model: MODEL,
-    max_tokens: 64000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
-    thinking: { type: 'adaptive' },
-    output_config: { effort: 'high', format: { type: 'json_schema', schema: SCHEMA } },
-    system: SYSTEM,
-    messages: [{ role: 'user', content: [...blocks, { type: 'text', text: 'Đọc và giải đề trong file đính kèm.' + (extra ? '\nLưu ý của giáo viên: ' + extra : '') }] }]
-  });
-  stream.on('text', (_, snap) => onText(snap.length));
-  let msg;
-  try { msg = await stream.finalMessage(); }
-  catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) throw new Error('Khoá API không đúng hoặc đã bị thu hồi. Xoá khoá rồi dán khoá mới.');
-    if (e instanceof Anthropic.PermissionDeniedError) throw new Error('Khoá API không có quyền dùng mô hình này.');
-    if (e instanceof Anthropic.RateLimitError) throw new Error('Đang gửi quá nhiều yêu cầu. Đợi một phút rồi thử lại.');
-    if (e instanceof Anthropic.BadRequestError) throw new Error(/credit|balance/i.test(e.message) ? 'Tài khoản Anthropic hết tiền. Nạp thêm ở mục Billing trên console.anthropic.com.' : 'Claude không nhận file này: ' + e.message);
-    if (e instanceof Anthropic.APIConnectionError) throw new Error('Mất kết nối mạng khi đang gửi. Thử lại nhé.');
-    throw e;
-  }
-  if (msg.stop_reason === 'refusal') throw new Error('Claude từ chối xử lý file này. Thử ảnh/PDF khác.');
-  if (msg.stop_reason === 'max_tokens') throw new Error('Đề quá dài cho một lần. Chia file thành vài phần rồi tải từng phần.');
-  // Nếu có chuyển sang mô hình dự phòng, chỉ lấy phần trả lời sau lần chuyển cuối.
-  const C = msg.content, cut = C.map(b => b.type).lastIndexOf('fallback');
-  const text = C.slice(cut + 1).filter(b => b.type === 'text').map(b => b.text).join('');
-  return JSON.parse(text);
-}
-
-async function upload(app) {
-  const st = app.querySelector('#ust'), go = app.querySelector('#go');
-  const files = [...app.querySelector('#uf').files];
-  if (!files.length) { st.textContent = 'Chọn file đề trước nhé.'; return; }
-  const pdfs = files.filter(f => f.type === 'application/pdf'), imgs = files.filter(f => /^image\//.test(f.type));
-  if (pdfs.length + imgs.length !== files.length) { st.textContent = 'Chỉ nhận file PDF hoặc ảnh.'; return; }
-  if (pdfs.length && imgs.length) { st.textContent = 'Chọn hoặc PDF, hoặc ảnh, đừng trộn cả hai.'; return; }
-  if (pdfs.reduce((s, f) => s + f.size, 0) > 24e6) { st.textContent = 'File PDF lớn quá (trên 24 MB). Tách bớt trang nhé.'; return; }
-  if (imgs.length > 20) { st.textContent = 'Tối đa 20 ảnh một lần.'; return; }
-  go.disabled = true;
-  const t0 = Date.now();
-  let chars = 0;
-  const tick = setInterval(() => { st.textContent = `Claude đang đọc và giải đề… ${Math.round((Date.now() - t0) / 1000)} giây${chars ? ` · đã viết ${chars.toLocaleString('vi-VN')} kí tự` : ''}. Đề dài có thể mất vài phút, đừng đóng trang.`; }, 1000);
-  try {
-    st.textContent = 'Đang chuẩn bị file…';
-    const blocks = pdfs.length
-      ? await Promise.all(pdfs.map(async f => ({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: await b64(f) } })))
-      : await Promise.all(imgs.map(imgBlock));
-    const R = await askClaude(blocks, app.querySelector('#un').value.trim(), n => { chars = n; });
-    const m = clean(R);
-    Object.assign(m, { course: app.querySelector('#uc').value, source: app.querySelector('#us').value.trim(), files: files.map(f => f.name).join(', '), published: false, createdAt: Date.now(), createdBy: AUTH.user.uid, model: MODEL });
-    const id = await AUTH.be.saveMaterial(null, m);   // lưu nháp ngay để không mất kết quả đã trả phí
-    clearInterval(tick);
-    location.hash = '#/quan-ly/tai-lieu/' + encodeURIComponent(id);
-  } catch (e) {
-    clearInterval(tick); console.error(e);
-    st.innerHTML = `<span class="err">${X.esc(e.message || 'Có lỗi khi đọc đề.')}</span>`;
-    go.disabled = false;
-  }
-}
-
-// Chuẩn hoá kết quả: bỏ câu rỗng, giữ đáp án trong khoảng hợp lệ.
-function clean(R) {
-  const s = v => String(v ?? '').trim();
-  return {
-    title: s(R.title) || 'Đề mới', note: s(R.note), minutes: Math.max(5, Math.min(240, parseInt(R.minutes) || 90)),
-    summary: (R.summary || []).map(s).filter(Boolean), warnings: (R.warnings || []).map(s).filter(Boolean),
-    mc: (R.mc || []).filter(q => s(q.q) && (q.opts || []).length >= 2).map(q => ({ passage: s(q.passage), q: s(q.q), opts: q.opts.slice(0, 4).map(s), ans: Math.max(0, Math.min(Math.min(q.opts.length, 4) - 1, parseInt(q.ans) || 0)), why: s(q.why) })),
-    tf: (R.tf || []).filter(t => s(t.stem) || (t.items || []).length).map(t => ({ stem: s(t.stem), items: (t.items || []).slice(0, 4).map(i => ({ s: s(i.s), v: !!i.v, why: s(i.why) })) })),
-    sa: (R.sa || []).filter(q => s(q.q)).map(q => ({ q: s(q.q), ans: s(q.ans), why: s(q.why) })),
-    essay: (R.essay || []).filter(q => s(q.q)).map(q => ({ q: s(q.q), sol: s(q.sol) }))
-  };
 }
 
 /* ---------- sửa tài liệu ---------- */
@@ -303,7 +165,7 @@ async function editMaterial(id) {
   const W = app.querySelector('#mew');
   const draw = () => {
     W.innerHTML = `<form id="me" class="tle" autocomplete="off">
-      ${(m.warnings || []).length ? `<div class="alert"><b>Máy ghi chú cần kiểm tra:</b><ul style="margin:6px 0 0">${m.warnings.map(w => `<li>${tx(w)}</li>`).join('')}</ul></div>` : ''}
+      ${(m.warnings || []).length ? `<div class="alert"><b>Ghi chú cần kiểm tra:</b><ul style="margin:6px 0 0">${m.warnings.map(w => `<li>${tx(w)}</li>`).join('')}</ul></div>` : ''}
       <div class="panel newu"><div class="grid2">
         <label class="fld"><span>Tên tài liệu</span>${inp('title', m.title)}</label>
         <label class="fld"><span>Dành cho khoá</span><select name="course">${allCourses().map(({ s, c }) => `<option value="${c.slug}" ${c.slug === m.course ? 'selected' : ''}>${esc(s.name)} · ${esc(c.grade)}</option>`).join('')}</select></label>

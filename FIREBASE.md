@@ -20,13 +20,12 @@ Sau đó mở trang ngay: màn hình **Tạo tài khoản quản lý** hiện ra
 
 Gói miễn phí của Firebase đủ cho vài trăm học sinh (50.000 lượt đọc và 20.000 lượt ghi mỗi ngày).
 
-## Tài liệu thầy cô: tải đề lên, máy đọc và giải
+## Tài liệu thầy cô
 
-Vào **Soạn tài liệu, giải đề** ở menu trái (chỉ tài khoản quản lý thấy).
+Vào **Soạn tài liệu** ở menu trái (chỉ tài khoản quản lý thấy), không tốn phí.
 
-1. **Khoá API Claude** (làm một lần trên mỗi máy): tạo khoá ở console.anthropic.com › API Keys, nạp tiền ở mục Billing, rồi dán khoá vào trang. Khoá chỉ nằm trong trình duyệt của máy đó, không lưu lên Firebase, không nằm trong mã nguồn, học sinh không thấy. Mỗi đề tốn khoảng 0,2 đến 1 USD tuỳ độ dài.
-2. **Tải đề**: chọn khoá học, chọn một file PDF hoặc nhiều ảnh chụp các trang, bấm **Đọc và giải đề**. Đề dài có thể mất vài phút.
-3. **Xem lại**: kết quả được lưu nháp ngay. Sửa đề bài, đáp án, lời giải; ô xem trước dưới mỗi câu hiện công thức như học sinh sẽ thấy. Đọc kỹ các câu máy ghi “cần kiểm tra” (câu có hình, chữ mờ).
-4. **Đăng cho học sinh**: chỉ học sinh được học khoá đó mới thấy, ở mục **Tài liệu thầy cô**. Trắc nghiệm, đúng/sai và trả lời ngắn được chấm tự động; bài tự luận có nút xem lời giải. Kết quả làm bài hiện trong nhật ký của từng học sinh.
+1. Đặt tên, chọn khoá, bấm **Tạo và bắt đầu soạn** (tạo bản nháp).
+2. Thêm câu trắc nghiệm, đúng/sai, trả lời ngắn hoặc tự luận cùng đáp án và lời giải; ô xem trước dưới mỗi câu hiện công thức như học sinh sẽ thấy.
+3. Bấm **Đăng cho học sinh**: chỉ học sinh được học khoá đó thấy ở mục **Tài liệu thầy cô**, máy tự chấm phần trắc nghiệm.
 
 Luật bảo mật cần thêm khối `materials` (đã có trong `firestore.rules`): dán toàn bộ file vào Firestore › Rules rồi bấm Publish.

@@ -385,11 +385,22 @@ function newUserForm(box, classes) {
     busy(b, true, 'Đang tạo…');
     try {
       await AUTH.be.createUser({ username: u, name: n1.value.trim() || u, pass: p, role, cls: $('#n4').value.trim(), courses });
-      $('#made').innerHTML = `<div class="made"><b>Đã tạo tài khoản cho ${esc(n1.value.trim() || u)}</b>
-        <pre id="cred">Trang học: ${esc(location.origin + location.pathname)}\nTên đăng nhập: ${esc(u)}\nMật khẩu: ${esc(p)}${role === 'admin' ? '' : '\nĐược học: ' + esc(accessLabel({ role, courses }))}</pre>
-        <span><button class="btn sm pri" id="cpy">Sao chép để gửi cho học sinh</button> <button class="btn sm" id="more">Tạo thêm</button> <button class="btn sm" id="done">Xong, tải lại danh sách</button></span></div>`;
-      $('#nf').hidden = true;
-      $('#cpy').addEventListener('click', async ev => { try { await navigator.clipboard.writeText($('#cred').textContent); ev.target.textContent = 'Đã sao chép'; } catch { ev.target.textContent = 'Hãy bôi đen và sao chép'; } });
+      const site = location.origin + location.pathname, who = n1.value.trim() || u;
+      const lines = [['Trang web', site], ['Tên đăng nhập', u], ['Mật khẩu', p]];
+      const all = `Chào ${who}, đây là tài khoản học trên HoangEdu:\n` + lines.map(([k, v]) => `${k}: ${v}`).join('\n') + (role === 'admin' ? '' : `\nĐược học: ${accessLabel({ role, courses })}`) + '\nVào trang web, nhập tên đăng nhập và mật khẩu để học nhé.';
+      $('#made').innerHTML = `<div class="made"><b>✅ Đã tạo tài khoản cho ${esc(who)}</b>
+        <p class="small" style="margin:0">Gửi 3 thông tin này cho học sinh. <b>Ghi lại mật khẩu ngay</b>: đóng khung này rồi sẽ không xem lại được.</p>
+        <div class="creds">${lines.map(([k, v], i) => `<div class="cr"><small>${k}</small><code>${esc(v)}</code><button type="button" class="btn sm" data-cp="${i}">Sao chép</button></div>`).join('')}</div>
+        <span><button type="button" class="btn sm pri" id="cpy">Sao chép tất cả để gửi Zalo</button> <button type="button" class="btn sm" id="more">Tạo thêm</button> <button type="button" class="btn sm" id="done">Xong, tải lại danh sách</button></span></div>`;
+      $('#nf').style.display = 'none';
+      $('#made').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const copy = async (t, btn, ok) => {
+        try { await navigator.clipboard.writeText(t); }
+        catch { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+        const old = btn.textContent; btn.textContent = ok; setTimeout(() => { btn.textContent = old; }, 1800);
+      };
+      box.querySelectorAll('[data-cp]').forEach(btn => btn.addEventListener('click', () => copy(lines[+btn.dataset.cp][1], btn, 'Đã chép')));
+      $('#cpy').addEventListener('click', ev => copy(all, ev.target, 'Đã sao chép, dán vào Zalo nhé'));
       $('#more').addEventListener('click', () => newUserForm(box, classes));
       $('#done').addEventListener('click', () => X.route());
     } catch (x) { er.textContent = msg(x); busy(b, false, 'Tạo tài khoản'); }

@@ -557,3 +557,9 @@ details.sol{margin-top:10px}
 details.sol summary{cursor:pointer;color:var(--brand);font-weight:600}
 .tlk code{font-size:14px}
 @media (max-width:640px){.tfe{grid-template-columns:1fr}}
+.creds{display:grid;gap:8px}
+.cr{display:grid;grid-template-columns:120px 1fr auto;gap:10px;align-items:center;background:var(--paper);border-radius:10px;padding:8px 10px}
+.cr small{color:var(--mut)}
+.cr code{font-size:16px;font-weight:700;word-break:break-all;user-select:all}
+@media (max-width:560px){.cr{grid-template-columns:1fr auto}.cr small{grid-column:1/-1}}
+[hidden]{display:none!important}

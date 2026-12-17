@@ -38,4 +38,4 @@ Ngữ liệu đọc hiểu môn Văn do Học Dễ Hiểu tự biên soạn ho�
 ## Đăng nhập và quản lý học sinh
 Xem [FIREBASE.md](FIREBASE.md) để bật đăng nhập (admin tạo tài khoản, theo dõi tiến độ, điểm thi và máy đăng nhập của học sinh).
 
-Admin có thể tải đề PDF hoặc ảnh chụp lên mục **Soạn tài liệu, giải đề**: Claude đọc chữ, công thức và giải từng câu, admin xem lại rồi đăng cho học sinh của khoá đó. Xem hướng dẫn trong `FIREBASE.md`.
+Admin có thể tự soạn đề, đáp án và lời giải ở mục **Soạn tài liệu** rồi đăng cho học sinh của khoá đó. Xem hướng dẫn trong `FIREBASE.md`.
