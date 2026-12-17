@@ -6,4 +6,11 @@
      storageBucket: '…', messagingSenderId: '…', appId: '…'
    };
    Các khoá này được phép công khai; dữ liệu được bảo vệ bằng firestore.rules. */
-export const firebaseConfig = null;
+export const firebaseConfig = {
+  apiKey: 'AIzaSyCQ6QwWN1P42lw9qb79JtI6Qc9CSg5yD9c',
+  authDomain: 'hoan-45f52.firebaseapp.com',
+  projectId: 'hoan-45f52',
+  storageBucket: 'hoan-45f52.firebasestorage.app',
+  messagingSenderId: '425708428110',
+  appId: '1:425708428110:web:1eb9f35f877cc2cfdf1c1f'
+};
