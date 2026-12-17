@@ -1,0 +1,83 @@
+// Trắc nghiệm: [chủ đề, câu hỏi, [A,B,C,D], đáp án đúng (0-3), giải thích, cách bấm máy (tuỳ chọn)]
+const R = String.raw;
+// Ký hiệu phím: <kbd>…</kbd>. Máy mặc định: Casio fx-580VN X (fx-570VN Plus ghi trong ngoặc khi khác).
+const K = s => s.split(' ').map(k => `<kbd>${k}</kbd>`).join(' ');
+
+export const quizTopics = ['Căn thức', 'Phương trình & hệ', 'Bậc hai & Vi-ét', 'Hình học', 'Thống kê – Xác suất', 'Bấm máy tính'];
+
+export const quiz = [
+[0, R`Điều kiện xác định của \(\sqrt{2x-4}\) là`, [R`\(x\gt2\)`, R`\(x\ge2\)`, R`\(x\le2\)`, R`\(x\ge-2\)`], 1, R`\(2x-4\ge0\iff x\ge2\).`],
+[0, R`\(\sqrt{(1-\sqrt3)^2}\) bằng`, [R`\(1-\sqrt3\)`, R`\(\sqrt3-1\)`, R`\(1+\sqrt3\)`, R`\(-1-\sqrt3\)`], 1, R`\(\sqrt{A^2}=|A|\), mà \(1-\sqrt3\lt0\).`, K('√ ( 1 − √ 3 ) x² ) =') + ' → máy ra \\(\\sqrt3-1\\)'],
+[0, R`\(\sqrt{50}-\sqrt{18}\) bằng`, [R`\(\sqrt{32}\)`, R`\(4\sqrt2\)`, R`\(2\sqrt2\)`, R`\(8\)`], 2, R`\(5\sqrt2-3\sqrt2=2\sqrt2\).`, K('√ 50 ▶ − √ 18 =') + ' → \\(2\\sqrt2\\)'],
+[0, R`Trục căn thức ở mẫu \(\frac{2}{\sqrt3-1}\) được`, [R`\(\sqrt3-1\)`, R`\(\sqrt3+1\)`, R`\(2\sqrt3+2\)`, R`\(\frac{\sqrt3+1}{2}\)`], 1, R`\(\frac{2(\sqrt3+1)}{3-1}=\sqrt3+1\).`, 'Nhập phân số ' + K('▭/▭') + ' tử 2, mẫu ' + K('√ 3 ▶ − 1') + ' rồi ' + K('=') + ' → \\(1+\\sqrt3\\)'],
+[0, R`\(\sqrt[3]{-27}\) bằng`, [R`\(3\)`, R`\(-3\)`, R`\(-9\)`, R`Không xác định`], 1, R`\((-3)^3=-27\). Căn bậc ba của số âm vẫn xác định.`, K('SHIFT √ (−) 27 =') + ' (phím ∛ là SHIFT + √)'],
+[0, R`Với \(x\lt0\), \(\sqrt{x^2}\) bằng`, [R`\(x\)`, R`\(-x\)`, R`\(x^2\)`, R`\(|x|^2\)`], 1, R`\(\sqrt{x^2}=|x|=-x\) khi \(x\lt0\).`],
+[0, R`\(\sqrt{0{,}36}\) bằng`, [R`\(0{,}6\)`, R`\(0{,}06\)`, R`\(6\)`, R`\(0{,}18\)`], 0, R`\(0{,}6^2=0{,}36\).`],
+[0, R`\((\sqrt5-2)(\sqrt5+2)\) bằng`, [R`\(1\)`, R`\(3\)`, R`\(\sqrt5\)`, R`\(9\)`], 0, R`Hằng đẳng thức: \(5-4=1\).`],
+[0, R`Biểu thức \(\frac1{\sqrt{x-3}}\) xác định khi`, [R`\(x\ge3\)`, R`\(x\gt3\)`, R`\(x\ne3\)`, R`\(x\lt3\)`], 1, R`Căn \(\ge0\) và mẫu \(\ne0\) nên \(x-3\gt0\).`],
+[0, R`Với \(a\lt0\), \(\sqrt{18a^2}\) bằng`, [R`\(3a\sqrt2\)`, R`\(-3a\sqrt2\)`, R`\(9a\sqrt2\)`, R`\(-9a\)`], 1, R`\(\sqrt{9\cdot2\cdot a^2}=3|a|\sqrt2=-3a\sqrt2\).`],
+[0, R`Phương trình \(\sqrt x=3\) có nghiệm`, [R`\(x=3\)`, R`\(x=\pm9\)`, R`\(x=9\)`, R`\(x=\sqrt3\)`], 2, R`Bình phương hai vế (vế phải không âm): \(x=9\).`],
+[0, R`\(\sqrt{4-2\sqrt3}\) bằng`, [R`\(\sqrt3-1\)`, R`\(1-\sqrt3\)`, R`\(2-\sqrt3\)`, R`\(\sqrt3+1\)`], 0, R`\(4-2\sqrt3=(\sqrt3-1)^2\).`, K('√ 4 − 2 √ 3 =') + ' → \\(-1+\\sqrt3\\)'],
+
+[1, R`Nghiệm của hệ \(\begin{cases}x+y=3\\x-y=1\end{cases}\) là`, [R`\((1;2)\)`, R`\((2;1)\)`, R`\((3;0)\)`, R`\((2;-1)\)`], 1, R`Cộng hai vế: \(2x=4\Rightarrow x=2,\ y=1\).`, K('MENU A 1 2') + ' (fx-570VN Plus: ' + K('MODE 5 1') + ') rồi nhập ' + K('1 = 1 = 3 = 1 = −1 = 1 =') + ' và ' + K('=') + ' xem x, y'],
+[1, R`Hệ \(\begin{cases}2x-y=1\\4x-2y=3\end{cases}\) có`, [R`Một nghiệm`, R`Vô nghiệm`, R`Vô số nghiệm`, R`Hai nghiệm`], 1, R`\(\frac24=\frac{-1}{-2}\ne\frac13\): hai đường thẳng song song.`, 'Máy báo “Vô nghiệm” (No Solution) khi giải hệ.'],
+[1, R`Tập nghiệm của \(3-2x\ge7\) là`, [R`\(x\ge-2\)`, R`\(x\le-2\)`, R`\(x\le2\)`, R`\(x\ge2\)`], 1, R`\(-2x\ge4\iff x\le-2\) (chia số âm, đổi chiều).`],
+[1, R`Nghiệm của \((x-2)(2x+1)=0\) là`, [R`\(2;\ \frac12\)`, R`\(-2;\ \frac12\)`, R`\(2;\ -\frac12\)`, R`\(-2;\ -\frac12\)`], 2, R`\(x-2=0\) hoặc \(2x+1=0\).`],
+[1, R`Điều kiện xác định của \(\frac1{x-1}+\frac2x=3\) là`, [R`\(x\ne1\)`, R`\(x\ne0\)`, R`\(x\ne0,\ x\ne1\)`, R`\(x\gt1\)`], 2, R`Mọi mẫu phải khác 0.`],
+[1, R`Cặp số nào là nghiệm của \(2x-y=3\)?`, [R`\((1;2)\)`, R`\((2;1)\)`, R`\((0;3)\)`, R`\((3;-3)\)`], 1, R`\(2\cdot2-1=3\).`, 'Dùng ' + K('CALC') + ': nhập \\(2X-Y\\), bấm CALC, thử từng cặp, cặp nào ra 3 là đúng.'],
+[1, R`Hệ \(\begin{cases}x+y=5\\x+y=7\end{cases}\)`, [R`Có một nghiệm`, R`Vô số nghiệm`, R`Vô nghiệm`, R`Có hai nghiệm`], 2, R`Một tổng không thể vừa bằng 5 vừa bằng 7.`],
+[1, R`Hệ \(\begin{cases}mx+y=1\\x+y=2\end{cases}\) có nghiệm duy nhất khi`, [R`\(m=1\)`, R`\(m\ne1\)`, R`\(m\ne0\)`, R`\(m=2\)`], 1, R`\(\frac m1\ne\frac11\iff m\ne1\).`],
+[1, R`Bất phương trình nào là bất phương trình bậc nhất một ẩn?`, [R`\(x^2\gt0\)`, R`\(0x+3\gt0\)`, R`\(2x-5\gt0\)`, R`\(\frac1x\gt1\)`], 2, R`Dạng \(ax+b\gt0\) với \(a\ne0\).`],
+[1, R`Nếu \(a\gt b\) thì`, [R`\(-2a\gt-2b\)`, R`\(-2a\lt-2b\)`, R`\(a-3\lt b-3\)`, R`\(2a\lt2b\)`], 1, R`Nhân với số âm thì đổi chiều.`],
+
+[2, R`Parabol \(y=ax^2\) đi qua \(A(2;8)\) thì \(a\) bằng`, [R`\(4\)`, R`\(2\)`, R`\(\frac12\)`, R`\(16\)`], 1, R`\(8=a\cdot4\Rightarrow a=2\).`],
+[2, R`Nghiệm của \(x^2-6x+5=0\) là`, [R`\(1;\ 5\)`, R`\(-1;\ -5\)`, R`\(2;\ 3\)`, R`\(-1;\ 5\)`], 0, R`\(a+b+c=0\Rightarrow x_1=1,\ x_2=5\).`, K('MENU A 2 2') + ' (570VN Plus: ' + K('MODE 5 3') + ') → ' + K('1 = −6 = 5 = =') + ' → x₁ = 5, ' + K('=') + ' x₂ = 1'],
+[2, R`\(x_1,x_2\) là nghiệm của \(x^2-3x-7=0\). \(x_1^2+x_2^2\) bằng`, [R`\(23\)`, R`\(-5\)`, R`\(9\)`, R`\(16\)`], 0, R`\(S^2-2P=9+14=23\).`],
+[2, R`\(x^2+2x+m=0\) có nghiệm kép khi`, [R`\(m=-1\)`, R`\(m=1\)`, R`\(m=4\)`, R`\(m=0\)`], 1, R`\(\Delta'=1-m=0\iff m=1\).`],
+[2, R`Hai số có tổng 7 và tích 12 là nghiệm của phương trình`, [R`\(X^2+7X+12=0\)`, R`\(X^2-12X+7=0\)`, R`\(X^2-7X+12=0\)`, R`\(X^2-7X-12=0\)`], 2, R`\(X^2-SX+P=0\). Hai số là 3 và 4.`],
+[2, R`Phương trình \(x^2-5x-2026=0\) có`, [R`Hai nghiệm trái dấu`, R`Hai nghiệm cùng dấu`, R`Nghiệm kép`, R`Vô nghiệm`], 0, R`\(ac=-2026\lt0\).`],
+[2, R`Phương trình nào có hai nghiệm trái dấu?`, [R`\(x^2+2x+1=0\)`, R`\(2x^2+x-3=0\)`, R`\(x^2-5x+6=0\)`, R`\(3x^2+x+1=0\)`], 1, R`Chỉ có \(2\cdot(-3)\lt0\).`],
+[2, R`\(\Delta'\) của phương trình \(x^2-4x+1=0\) bằng`, [R`\(12\)`, R`\(3\)`, R`\(15\)`, R`\(-3\)`], 1, R`\(b'=-2\): \(\Delta'=4-1=3\).`],
+[2, R`Điểm nào thuộc đồ thị \(y=-2x^2\)?`, [R`\((1;2)\)`, R`\((-1;2)\)`, R`\((1;-2)\)`, R`\((2;-4)\)`], 2, R`\(-2\cdot1^2=-2\).`],
+[2, R`Tổng hai nghiệm của \(x^2+x-6=0\) là`, [R`\(1\)`, R`\(-1\)`, R`\(-6\)`, R`\(6\)`], 1, R`\(S=-\frac ba=-1\).`],
+[2, R`Với \(a\lt0\), hàm số \(y=ax^2\)`, [R`Có giá trị nhỏ nhất bằng 0`, R`Có giá trị lớn nhất bằng 0`, R`Luôn dương`, R`Không có giá trị lớn nhất`], 1, R`\(ax^2\le0\), bằng 0 khi \(x=0\).`],
+[2, R`Đường thẳng \(y=2x-1\) và parabol \(y=x^2\)`, [R`Cắt nhau tại 2 điểm`, R`Tiếp xúc nhau`, R`Không giao nhau`, R`Trùng nhau`], 1, R`\(x^2-2x+1=0\) có \(\Delta'=0\): tiếp xúc tại \((1;1)\).`],
+[2, R`Vật rơi \(s=5t^2\) (m). Sau 3 giây vật rơi được`, [R`\(15\) m`, R`\(30\) m`, R`\(45\) m`, R`\(90\) m`], 2, R`\(5\cdot9=45\).`],
+
+[3, R`\(\triangle ABC\) vuông tại A, \(AB=3,\ AC=4\). \(\sin B\) bằng`, [R`\(\frac35\)`, R`\(\frac45\)`, R`\(\frac34\)`, R`\(\frac43\)`], 1, R`\(BC=5\), \(\sin B=\frac{AC}{BC}=\frac45\).`],
+[3, R`\(\cos60^\circ\) bằng`, [R`\(\frac{\sqrt3}2\)`, R`\(\frac12\)`, R`\(\sqrt3\)`, R`\(\frac{\sqrt2}2\)`], 1, R`Bảng giá trị góc đặc biệt.`, 'Để máy ở chế độ độ (D), bấm ' + K('cos 60 =')],
+[3, R`\(\tan30^\circ\cdot\tan60^\circ\) bằng`, [R`\(1\)`, R`\(\sqrt3\)`, R`\(3\)`, R`\(\frac13\)`], 0, R`Hai góc phụ nhau: \(\tan\alpha\cdot\cot\alpha=1\).`],
+[3, R`\(\sin^235^\circ+\cos^235^\circ\) bằng`, [R`\(0\)`, R`\(1\)`, R`\(2\)`, R`\(\sin70^\circ\)`], 1, R`\(\sin^2\alpha+\cos^2\alpha=1\).`],
+[3, R`\(\triangle ABC\) vuông tại A, \(BC=10\), \(\hat B=30^\circ\). Khi đó \(AC\) bằng`, [R`\(5\)`, R`\(5\sqrt3\)`, R`\(10\sqrt3\)`, R`\(20\)`], 0, R`\(AC=BC\sin B=5\).`],
+[3, R`Đường tròn bán kính 5 cm, dây cách tâm 3 cm thì dài`, [R`\(4\) cm`, R`\(8\) cm`, R`\(6\) cm`, R`\(\sqrt{34}\) cm`], 1, R`Nửa dây \(=\sqrt{25-9}=4\).`],
+[3, R`Đường thẳng cách tâm (O; 5 cm) một khoảng 4 cm thì`, [R`Cắt đường tròn tại 2 điểm`, R`Tiếp xúc`, R`Không giao`, R`Đi qua tâm`], 0, R`\(d=4\lt R=5\).`],
+[3, R`Hai tiếp tuyến tại A, B của (O; 6) cắt nhau tại M, \(OM=10\). Độ dài \(MA\) là`, [R`\(4\)`, R`\(8\)`, R`\(6\)`, R`\(\sqrt{136}\)`], 1, R`\(MA=\sqrt{100-36}=8\).`],
+[3, R`Góc nội tiếp chắn cung 120° có số đo`, [R`\(120^\circ\)`, R`\(240^\circ\)`, R`\(60^\circ\)`, R`\(30^\circ\)`], 2, R`Bằng nửa số đo cung bị chắn.`],
+[3, R`Tứ giác ABCD nội tiếp có \(\hat A=70^\circ\). Khi đó \(\hat C\) bằng`, [R`\(70^\circ\)`, R`\(110^\circ\)`, R`\(20^\circ\)`, R`\(140^\circ\)`], 1, R`Hai góc đối có tổng 180°.`],
+[3, R`Tứ giác nào luôn nội tiếp được đường tròn?`, [R`Hình thoi`, R`Hình bình hành`, R`Hình chữ nhật`, R`Hình thang vuông`], 2, R`Hai góc đối đều 90°.`],
+[3, R`Độ dài cung 90° của đường tròn bán kính 4 là`, [R`\(\pi\)`, R`\(2\pi\)`, R`\(4\pi\)`, R`\(8\pi\)`], 1, R`\(l=\frac{\pi\cdot4\cdot90}{180}=2\pi\).`],
+[3, R`Diện tích hình quạt bán kính 6, cung 90° là`, [R`\(9\pi\)`, R`\(3\pi\)`, R`\(36\pi\)`, R`\(18\pi\)`], 0, R`\(\frac{\pi\cdot36\cdot90}{360}=9\pi\).`],
+[3, R`Lục giác đều cạnh 5 cm có bán kính đường tròn ngoại tiếp`, [R`\(5\) cm`, R`\(10\) cm`, R`\(\frac{5\sqrt3}2\) cm`, R`\(2{,}5\) cm`], 0, R`Lục giác đều: cạnh bằng bán kính.`],
+[3, R`Bán kính đường tròn ngoại tiếp tam giác đều cạnh 6 là`, [R`\(3\sqrt3\)`, R`\(2\sqrt3\)`, R`\(\sqrt3\)`, R`\(6\)`], 1, R`\(R=\frac{a\sqrt3}3=2\sqrt3\).`],
+[3, R`Hình trụ \(r=2,\ h=5\) có thể tích`, [R`\(10\pi\)`, R`\(20\pi\)`, R`\(40\pi\)`, R`\(\frac{20\pi}3\)`], 1, R`\(V=\pi r^2h=20\pi\).`],
+[3, R`Hình cầu bán kính 3 có thể tích`, [R`\(36\pi\)`, R`\(12\pi\)`, R`\(27\pi\)`, R`\(108\pi\)`], 0, R`\(\frac43\pi\cdot27=36\pi\).`],
+[3, R`Hình nón \(r=3,\ h=4\) có diện tích xung quanh`, [R`\(12\pi\)`, R`\(15\pi\)`, R`\(24\pi\)`, R`\(9\pi\)`], 1, R`\(l=5\), \(S_{xq}=\pi rl=15\pi\).`],
+[3, R`Mặt cầu có đường kính 10 có diện tích`, [R`\(100\pi\)`, R`\(400\pi\)`, R`\(25\pi\)`, R`\(\frac{500\pi}3\)`], 0, R`\(R=5\), \(S=4\pi\cdot25=100\pi\).`],
+
+[4, R`Gieo một con xúc xắc cân đối. Xác suất ra mặt chẵn là`, [R`\(\frac16\)`, R`\(\frac13\)`, R`\(\frac12\)`, R`\(\frac23\)`], 2, R`Có 3 mặt chẵn trên 6 mặt.`],
+[4, R`Lớp 40 bạn, 10 bạn thích bóng đá. Tần số tương đối là`, [R`\(10\%\)`, R`\(25\%\)`, R`\(40\%\)`, R`\(4\%\)`], 1, R`\(\frac{10}{40}=25\%\).`],
+[4, R`Chọn ngẫu nhiên một số từ 1 đến 10. Xác suất được số chia hết cho 3 là`, [R`\(\frac3{10}\)`, R`\(\frac13\)`, R`\(\frac14\)`, R`\(\frac1{10}\)`], 0, R`Các số 3, 6, 9.`],
+[4, R`Tung đồng xu 50 lần, 20 lần sấp. Tần số tương đối của mặt sấp là`, [R`\(20\%\)`, R`\(40\%\)`, R`\(60\%\)`, R`\(2{,}5\%\)`], 1, R`\(\frac{20}{50}=40\%\).`],
+[4, R`Túi có 4 bi đỏ, 6 bi xanh. Lấy ngẫu nhiên 1 bi. Xác suất được bi đỏ là`, [R`\(\frac25\)`, R`\(\frac23\)`, R`\(\frac35\)`, R`\(\frac14\)`], 0, R`\(\frac4{10}=\frac25\).`],
+[4, R`Gieo đồng thời hai đồng xu. Số phần tử của không gian mẫu là`, [R`\(2\)`, R`\(3\)`, R`\(4\)`, R`\(6\)`], 2, R`SS, SN, NS, NN.`],
+[4, R`Gieo hai xúc xắc. Xác suất hai mặt có số chấm bằng nhau là`, [R`\(\frac16\)`, R`\(\frac1{36}\)`, R`\(\frac1{12}\)`, R`\(\frac13\)`], 0, R`6 cặp (1,1)…(6,6) trên 36.`],
+[4, R`Nhóm chiếm 15% trong biểu đồ hình quạt có góc ở tâm`, [R`\(15^\circ\)`, R`\(54^\circ\)`, R`\(45^\circ\)`, R`\(30^\circ\)`], 1, R`\(0{,}15\cdot360^\circ=54^\circ\).`],
+
+[5, R`Bấm máy giải \(3x^2-5x-2=0\) được hai nghiệm là`, [R`\(2;\ -\frac13\)`, R`\(-2;\ \frac13\)`, R`\(1;\ -\frac23\)`, R`\(3;\ -\frac12\)`], 0, R`\(\Delta=49\), \(x=\frac{5\pm7}6\).`, K('MENU A 2 2') + ' (570VN Plus: ' + K('MODE 5 3') + ') → ' + K('3 = −5 = −2 = =') + ' → x₁ = 2; ' + K('=') + ' → x₂ = −1/3'],
+[5, R`Bấm máy giải hệ \(\begin{cases}2x+3y=13\\3x-y=3\end{cases}\) được`, [R`\((3;2)\)`, R`\((2;3)\)`, R`\((1;4)\)`, R`\((-2;3)\)`], 1, R`Thử lại: \(4+9=13,\ 6-3=3\).`, K('MENU A 1 2') + ' (570VN Plus: ' + K('MODE 5 1') + ') → ' + K('2 = 3 = 13 = 3 = −1 = 3 = =') + ' → x = 2, ' + K('=') + ' → y = 3'],
+[5, R`Để kiểm tra rút gọn \(\frac{\sqrt x}{\sqrt x-1}-\frac1{x-\sqrt x}=\frac{\sqrt x+1}{\sqrt x}\), nên dùng phím nào?`, [R`SOLVE`, R`CALC`, R`STO`, R`Ans`], 1, R`Nhập biểu thức gốc với biến X, bấm CALC, cho X = 4 được 1,5; biểu thức rút gọn tại X = 4 cũng bằng \(\frac{2+1}2=1{,}5\). Thử thêm X = 9 cho chắc.`, 'Biến X: ' + K('ALPHA )') + '. Sau khi nhập: ' + K('CALC 4 =') + ', rồi ' + K('CALC 9 =')],
+[5, R`Bấm \(\tan^{-1}(0{,}75)\) ở chế độ độ được góc gần bằng`, [R`\(37^\circ\)`, R`\(53^\circ\)`, R`\(0{,}64^\circ\)`, R`\(45^\circ\)`], 0, R`\(\tan^{-1}0{,}75\approx36{,}87^\circ\approx37^\circ\).`, K('SHIFT tan 0.75 =') + ', bấm ' + K('°′″') + ' để đổi ra độ, phút, giây.'],
+[5, R`Máy ra kết quả \(\sin35^\circ\approx-0{,}428\) (sai). Nguyên nhân thường là`, [R`Máy hết pin`, R`Máy đang ở chế độ Rad`, R`Nhập thiếu ngoặc`, R`Máy ở chế độ thống kê`], 1, R`Khi đúng chế độ độ, \(\sin35^\circ\approx0{,}5736\). Kết quả −0,428 là sin của 35 radian.`, 'Đổi sang độ: ' + K('SHIFT MENU 2 1') + ' (570VN Plus: ' + K('SHIFT MODE 3') + '); màn hình hiện chữ D'],
+[5, R`Dùng SOLVE giải \(\frac{120}{x}-\frac{120}{x+10}=0{,}6\) với giá trị đầu 30 được`, [R`\(x=40\)`, R`\(x=50\)`, R`\(x=-50\)`, R`\(x=30\)`], 0, R`Phương trình tương đương \(x^2+10x-2000=0\), nghiệm dương là 40.`, 'Nhập vế trái ' + K('ALPHA CALC') + ' (dấu =) 0.6, rồi ' + K('SHIFT CALC') + ' (SOLVE), nhập 30 ' + K('=')],
+[5, R`Đổi kết quả thập phân 0,333… sang phân số trên máy dùng phím`, [R`\(S\Leftrightarrow D\)`, R`ENG`, R`DRG`, R`RCL`], 0, R`Phím S⇔D chuyển qua lại giữa dạng phân số/căn và dạng thập phân.`, K('S⇔D')]
+];
