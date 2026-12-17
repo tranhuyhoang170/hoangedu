@@ -1,0 +1,30 @@
+const R = String.raw;
+export const quizTopics = ['Mệnh đề – Tập hợp', 'Hàm số bậc hai – Bất phương trình', 'Hệ thức lượng – Vectơ', 'Toạ độ – Đường tròn – Conic', 'Tổ hợp – Xác suất – Thống kê'];
+export const quiz = [
+[0, R`Phủ định của mệnh đề “\(\exists x\in\mathbb R,\ x^2=2\)” là`, [R`\(\forall x\in\mathbb R,\ x^2\ne2\)`, R`\(\exists x\in\mathbb R,\ x^2\ne2\)`, R`\(\forall x\in\mathbb R,\ x^2=2\)`, R`\(\exists x\in\mathbb R,\ x^2\lt2\)`], 0, R`Đổi \(\exists\) thành \(\forall\) và phủ định tính chất.`],
+[0, R`Mệnh đề \(P\Rightarrow Q\) sai khi`, ['P đúng, Q đúng', 'P đúng, Q sai', 'P sai, Q đúng', 'P sai, Q sai'], 1, 'Kéo theo chỉ sai khi giả thiết đúng mà kết luận sai.'],
+[0, R`Cho \(A=(0;5]\), \(B=[3;7)\). \(A\setminus B\) là`, [R`\((0;3)\)`, R`\((0;3]\)`, R`\([3;5]\)`, R`\((5;7)\)`], 0, 'Bỏ khỏi A phần thuộc B (từ 3 trở lên).'],
+[0, R`Cho \(E=\mathbb R\), \(A=[1;+\infty)\). \(C_{\mathbb R}A\) là`, [R`\((-\infty;1)\)`, R`\((-\infty;1]\)`, R`\((1;+\infty)\)`, R`\(\varnothing\)`], 0, 'Phần bù gồm các số nhỏ hơn 1.'],
+[0, R`Tập hợp \(\{x\in\mathbb Z\mid -2\lt x\le2\}\) có bao nhiêu phần tử?`, ['3', '4', '5', '2'], 1, '−1, 0, 1, 2.'],
+[1, R`Trục đối xứng của parabol \(y=2x^2+8x-1\) là`, [R`\(x=-2\)`, R`\(x=2\)`, R`\(x=-4\)`, R`\(x=4\)`], 0, R`\(x=-\frac8{4}=-2\).`],
+[1, R`Parabol \(y=ax^2+bx+c\) có bề lõm quay xuống khi`, [R`\(a\gt0\)`, R`\(a\lt0\)`, R`\(b\lt0\)`, R`\(c\lt0\)`], 1, 'Dấu của a quyết định hướng bề lõm.'],
+[1, R`Tập nghiệm của \(x^2-9\gt0\) là`, [R`\((-3;3)\)`, R`\((-\infty;-3)\cup(3;+\infty)\)`, R`\((3;+\infty)\)`, R`\(\mathbb R\)`], 1, 'Ngoài khoảng hai nghiệm, cùng dấu a.'],
+[1, R`Giá trị nhỏ nhất của \(y=x^2-2x+5\) là`, ['5', '4', '1', '−1'], 1, R`Đỉnh tại x = 1: y = 4.`],
+[1, R`Phương trình \(\sqrt{2x-1}=\sqrt{x+2}\) có nghiệm`, ['x = 1', 'x = 3', 'x = −3', 'vô nghiệm'], 1, R`\(2x-1=x+2\Rightarrow x=3\), thoả \(x+2\ge0\).`],
+[1, R`\(f(x)=x^2+2x+m\) dương với mọi x khi`, [R`\(m\gt1\)`, R`\(m\lt1\)`, R`\(m\ge1\)`, R`\(m\gt0\)`], 0, R`\(\Delta'=1-m\lt0\).`],
+[2, R`\(\cos120^\circ\) bằng`, [R`\(\frac12\)`, R`\(-\frac12\)`, R`\(\frac{\sqrt3}2\)`, R`\(-\frac{\sqrt3}2\)`], 1, R`\(\cos120^\circ=-\cos60^\circ\).`],
+[2, 'Định lí sin trong tam giác ABC là', [R`\(\frac a{\sin A}=\frac b{\sin B}=\frac c{\sin C}=2R\)`, R`\(a^2=b^2+c^2-2bc\cos A\)`, R`\(S=pr\)`, R`\(\frac a{\cos A}=2R\)`], 0, 'R là bán kính đường tròn ngoại tiếp.'],
+[2, R`Tam giác có \(a=7\), \(\widehat A=30^\circ\). Bán kính đường tròn ngoại tiếp là`, ['7', '14', R`\(\frac72\)`, R`\(7\sqrt3\)`], 0, R`\(R=\frac a{2\sin A}=\frac7{1}=7\).`],
+[2, R`G là trọng tâm tam giác ABC. Khẳng định đúng là`, [R`\(\vec{GA}+\vec{GB}+\vec{GC}=\vec0\)`, R`\(\vec{AG}=\vec{GB}\)`, R`\(\vec{GA}+\vec{GB}=\vec{GC}\)`, R`\(\vec{GA}=2\vec{GB}\)`], 0, 'Tính chất trọng tâm.'],
+[2, R`\(|\vec a|=2\), \(|\vec b|=3\), góc giữa chúng \(60^\circ\). \(\vec a\cdot\vec b\) bằng`, ['6', '3', R`\(3\sqrt3\)`, '1'], 1, R`\(2\cdot3\cdot\frac12=3\).`],
+[3, R`Cho \(A(1;3)\), \(B(5;-1)\). Toạ độ trung điểm AB là`, [R`\((3;1)\)`, R`\((6;2)\)`, R`\((2;-2)\)`, R`\((4;-4)\)`], 0, 'Trung bình cộng từng toạ độ.'],
+[3, R`Vectơ chỉ phương của đường thẳng \(\begin{cases}x=1+2t\\y=3-t\end{cases}\) là`, [R`\((2;-1)\)`, R`\((1;3)\)`, R`\((1;2)\)`, R`\((-1;2)\)`], 0, 'Hệ số của t.'],
+[3, R`Hai đường thẳng \(x+2y-1=0\) và \(2x-y+3=0\)`, ['song song', 'vuông góc', 'trùng nhau', 'cắt nhau nhưng không vuông góc'], 1, R`\(1\cdot2+2\cdot(-1)=0\).`],
+[3, R`Phương trình nào là phương trình đường tròn?`, [R`\(x^2+y^2-2x+4y-4=0\)`, R`\(x^2+2y^2-4=0\)`, R`\(x^2-y^2=1\)`, R`\(x^2+y^2+2x+5=0\)`], 0, R`A: \(1+4+4=9\gt0\). D: \(1-5\lt0\).`],
+[3, R`Parabol \(y^2=8x\) có tiêu điểm`, [R`\(F(2;0)\)`, R`\(F(4;0)\)`, R`\(F(8;0)\)`, R`\(F(0;2)\)`], 0, R`\(2p=8\Rightarrow p=4\), \(F\left(\frac p2;0\right)\).`],
+[4, 'Có 3 áo và 4 quần. Số cách chọn một bộ (1 áo, 1 quần) là', ['7', '12', '24', '81'], 1, 'Quy tắc nhân.'],
+[4, 'Chọn 2 trong 8 bạn đi thi (không phân biệt vai trò): số cách là', ['16', '28', '56', '64'], 1, R`\(C_8^2=28\).`],
+[4, 'Gieo một con xúc xắc. Xác suất xuất hiện mặt chẵn là', [R`\(\frac12\)`, R`\(\frac13\)`, R`\(\frac16\)`, R`\(\frac23\)`], 0, '3 mặt chẵn trên 6.'],
+[4, 'Mẫu 1, 3, 3, 5, 8 có trung vị là', ['3', '4', '5', '3,5'], 0, 'Số chính giữa (n = 5 lẻ).'],
+[4, 'Độ lệch chuẩn là', ['bình phương phương sai', 'căn bậc hai của phương sai', 'hiệu số lớn nhất và nhỏ nhất', 'trung bình cộng'], 1, R`\(s=\sqrt{s^2}\).`]
+];

@@ -300,3 +300,4 @@ kbd{display:inline-block;min-width:1.9em;padding:2px 7px;border-radius:7px;borde
 .q.flash{animation:fl 1.6s}
 @keyframes fl{0%,60%{box-shadow:0 0 0 4px var(--hi)}100%{box-shadow:none}}
 @media(max-width:560px){.tfr{grid-template-columns:1fr}}
+.pic.txt{display:grid;place-items:center;font-size:54px;font-weight:800;color:var(--brand);background:linear-gradient(135deg,var(--soft),var(--bg))}

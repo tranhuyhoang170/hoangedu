@@ -2,7 +2,8 @@ import { catalog } from './catalog.js';
 
 const app = document.getElementById('app');
 const cache = {};
-let cleanup = null;   // hàm dọn dẹp của trang hiện tại (3D, đồng hồ…)
+let cleanup = null;
+let ANS = 'Xem đáp số';  // nhãn nút xem đáp án (Văn dùng “Xem gợi ý”)   // hàm dọn dẹp của trang hiện tại (3D, đồng hồ…)
 
 /* ---------- tiện ích ---------- */
 export const store = {
@@ -125,9 +126,9 @@ function renderHome() {
     <div class="wrap hero">
       <div>
         <h1>Học dễ hiểu, <em>miễn phí</em> cho mọi học sinh</h1>
-        <p class="lead">Bắt đầu với Toán 9 ôn thi vào lớp 10: kiến thức có hình vẽ, dạng bài tổng hợp có lời giải từng bước, hình học 3D xoay được bằng tay và đề thi thử có bấm giờ.</p>
-        <div class="stats"><div><b>10</b>chủ đề lý thuyết</div><div><b>27</b>dạng bài tổng hợp</div><div><b>69</b>câu trắc nghiệm</div><div><b>5</b>đề thi thử</div></div>
-        <div class="btns"><a class="btn yel" href="#/toan-9">Vào học Toán 9</a><a class="btn ghost" href="#/toan-9/hinh-3d">Xem hình 3D</a></div>
+        <p class="lead">Ôn thi vào lớp 10 bám sát đề tỉnh Hưng Yên (gồm cả khu vực Thái Bình cũ): Toán thi trắc nghiệm 90 phút có phòng thi tự chấm, Ngữ văn tự luận 120 phút có bài mẫu và hướng dẫn chấm. Có thêm Toán 10, Ngữ văn 10 để học tiếp.</p>
+        <div class="stats"><div><b>4</b>khoá học đang mở</div><div><b>89</b>bài Toán dạng đề</div><div><b>5</b>đề tự chấm</div><div><b>4</b>đề Văn Hưng Yên</div></div>
+        <div class="btns"><a class="btn yel" href="#/toan-9/de-hung-yen">Thi thử Toán Hưng Yên</a><a class="btn ghost" href="#/van-9">Ôn Văn vào 10</a></div>
       </div>
       ${HERO}
     </div>
@@ -135,7 +136,7 @@ function renderHome() {
   <section class="band">
     <div class="wrap">
       <h2>Chọn môn và lớp</h2>
-      <p class="lead">Hiện đã có Toán 9 ôn thi vào 10. Các môn và lớp khác đang được soạn.</p>
+      <p class="lead">Đang mở Toán và Ngữ văn lớp 9, lớp 10. Vật lý, Hoá học, Tiếng Anh và các lớp 11, 12 đang được soạn.</p>
       <div class="subjects">${catalog.subjects.map(s => `
         <div class="subject">
           <div><div class="name"><span class="dot" style="background:${s.color}">${esc(s.name[0])}</span><h3 style="margin:0">${esc(s.name)}</h3></div><p class="muted" style="margin-top:8px;font-size:15px">${esc(s.desc)}</p></div>
@@ -152,10 +153,10 @@ function renderHome() {
       <h2>Học thế nào cho hiệu quả?</h2>
       <div class="feat">
         <div>${IC.book}<h4>Hiểu bằng hình</h4><p class="muted">Mỗi chủ đề có hình minh hoạ, công thức cần nhớ và lỗi hay gặp.</p></div>
-        <div>${IC.list}<h4>Luyện theo dạng</h4><p class="muted">27 dạng bài tổng hợp: cách nhận diện, các bước giải, ví dụ và bài tự luyện.</p></div>
+        <div>${IC.list}<h4>Luyện theo dạng</h4><p class="muted">Toán: 27 dạng bài và 89 bài luyện dạng đề. Văn: 14 dạng câu hỏi có bài mẫu.</p></div>
         <div>${IC.cube}<h4>Thấy được không gian</h4><p class="muted">Xoay hình trụ, nón, cầu; xem chúng được tạo ra bằng phép quay và trải phẳng ra sao.</p></div>
         <div>${IC.calc}<h4>Bấm máy nhanh, chắc</h4><p class="muted">Hướng dẫn Casio fx-580VN X và fx-570VN Plus: giải phương trình, hệ, kiểm tra rút gọn bằng CALC.</p></div>
-        <div>${IC.clock}<h4>Thi thử như thật</h4><p class="muted">Bấm giờ 120 phút, làm ra giấy, rồi mở lời giải và biểu điểm để tự chấm.</p></div>
+        <div>${IC.clock}<h4>Thi thử như thật</h4><p class="muted">Đề Toán trắc nghiệm bấm giờ, nộp là có điểm. Đề Văn 120 phút viết ra giấy rồi đối chiếu hướng dẫn chấm.</p></div>
       </div>
     </div>
   </section>`;
@@ -180,6 +181,7 @@ async function renderCourse(C, found, section, id) {
   body.className = 'wrap band';
   app.innerHTML = head;
   app.appendChild(body);
+  ANS = C.ansLabel || 'Xem đáp số';
   const P = getProg(C.slug);
   const views = { '': overview, 'ly-thuyet': theory, 'dang-bai': forms, 'truc-quan': labs2d, 'hinh-3d': lab3d, 'trac-nghiem': quiz, 'de-thi': exams, 'may-tinh': calcGuide, 'de-hung-yen': hyExam, 'bai-tap': bankView, 'de-trac-nghiem': hyExam };
   const v = views[section];
@@ -224,12 +226,12 @@ function theory(C, el, id, P, base) {
   if (!id) {
     const groups = [...new Set(C.chapters.map(c => c.group))];
     el.innerHTML = `
-    <h2>Lý thuyết trọng tâm</h2>
-    <p class="lead">Mỗi chủ đề có hình minh hoạ, công thức cần nhớ, lỗi hay gặp, ví dụ giải mẫu và bài tự luyện.</p>
+    <h2>${esc(C.theoryTitle || 'Lý thuyết trọng tâm')}</h2>
+    <p class="lead">${C.theoryLead || 'Mỗi chủ đề có hình minh hoạ, công thức cần nhớ, lỗi hay gặp, ví dụ giải mẫu và bài tự luyện.'}</p>
     <div class="chips" id="gf" role="group" aria-label="Lọc"><button class="chip" aria-pressed="true" data-g="">Tất cả</button>${groups.map(g => `<button class="chip" aria-pressed="false" data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div>
     <div class="grid" id="cg" style="margin-top:16px">${C.chapters.map(c => `
       <a class="card" href="${base}/ly-thuyet/${c.id}" data-g="${esc(c.group)}">
-        <div class="pic">${c.svg}</div>
+        ${c.svg ? `<div class="pic">${c.svg}</div>` : `<div class="pic txt" aria-hidden="true">${esc(c.icon || c.title[0])}</div>`}
         <div class="in"><div><span class="tag">${esc(c.group)}</span> ${P.ch[c.id] ? '<span class="done">✓ Đã học</span>' : ''}</div><h3 style="margin:0">${c.title}</h3><p>${c.sum}</p></div>
       </a>`).join('')}</div>`;
     el.querySelector('#gf').addEventListener('click', e => {
@@ -248,7 +250,7 @@ function theory(C, el, id, P, base) {
     <article class="art">
       <span class="tag">${esc(c.group)}</span>
       <h2 style="margin-top:8px">${c.title}</h2>
-      <div class="fig">${c.svg}</div>
+      ${c.svg ? `<div class="fig">${c.svg}</div>` : ''}
       ${c.body}
       ${practice(c.pr)}
       <div class="btns" style="margin-top:18px"><button class="btn ${P.ch[id] ? '' : 'pri'}" id="mark">${P.ch[id] ? '✓ Đã học xong (bấm để bỏ)' : 'Đánh dấu đã học xong'}</button></div>
@@ -261,7 +263,7 @@ function theory(C, el, id, P, base) {
 }
 function practice(pr) {
   if (!pr || !pr.length) return '';
-  return `<h3 style="margin-top:24px">Bài tự luyện</h3><ol>${pr.map(p => `<li>${p.q}<details><summary>Xem đáp số</summary><div class="sol">${p.a}</div></details></li>`).join('')}</ol>`;
+  return `<h3 style="margin-top:24px">Bài tự luyện</h3><ol>${pr.map(p => `<li>${p.q}<details><summary>${ANS}</summary><div class="sol">${p.a}</div></details></li>`).join('')}</ol>`;
 }
 function pager(prev, next) {
   return `<nav class="pager" aria-label="Chuyển bài">${prev ? `<a href="${prev[0]}"><small>← Bài trước</small>${prev[1]}</a>` : '<span></span>'}${next ? `<a class="nx" href="${next[0]}"><small>Bài sau →</small>${next[1]}</a>` : '<span></span>'}</nav>`;
@@ -271,8 +273,8 @@ function pager(prev, next) {
 function forms(C, el, id, P, base) {
   if (!id) {
     el.innerHTML = `
-    <h2>Dạng bài tổng hợp thi vào 10</h2>
-    <p class="lead">${C.forms.length} dạng bài chia theo ${C.parts.length} phần, đúng thứ tự thường gặp trong đề tự luận. Mỗi dạng có cách nhận diện, các bước giải, ví dụ có lời giải và bài tự luyện.</p>
+    <h2>${esc(C.formsTitle || 'Dạng bài tổng hợp thi vào 10')}</h2>
+    <p class="lead">${C.forms.length} dạng chia theo ${C.parts.length} phần. ${C.formsLead || 'Đúng thứ tự thường gặp trong đề tự luận. Mỗi dạng có cách nhận diện, các bước giải, ví dụ có lời giải và bài tự luyện.'}</p>
     ${C.parts.map((pt, k) => {
       const fs = C.forms.filter(f => f.part === k);
       const d = fs.filter(f => P.fm[f.id]).length;
@@ -294,8 +296,8 @@ function forms(C, el, id, P, base) {
       <h3>Các bước làm</h3>
       <ol class="steps">${f.steps.map(s => `<li>${s}</li>`).join('')}</ol>
       ${f.tip ? `<div class="box tip"><b>Mẹo</b>${f.tip}</div>` : ''}
-      <h3 style="margin-top:22px">Ví dụ có lời giải</h3>
-      ${f.ex.map((e, k) => `<div class="ex"><div class="h">Ví dụ ${k + 1}</div>${e.q}${e.svg ? `<div class="fig">${e.svg}</div>` : ''}<details><summary>Xem lời giải</summary><div class="sol">${e.sol}</div></details></div>`).join('')}
+      <h3 style="margin-top:22px">${C.exLabel || 'Ví dụ có lời giải'}</h3>
+      ${f.ex.map((e, k) => `<div class="ex"><div class="h">Ví dụ ${k + 1}</div>${e.q}${e.svg ? `<div class="fig">${e.svg}</div>` : ''}<details><summary>${C.solLabel || 'Xem lời giải'}</summary><div class="sol">${e.sol}</div></details></div>`).join('')}
       ${practice(f.pr)}
       <div class="btns" style="margin-top:18px"><button class="btn ${P.fm[id] ? '' : 'pri'}" id="mark">${P.fm[id] ? '✓ Đã luyện xong (bấm để bỏ)' : 'Đánh dấu đã luyện xong'}</button></div>
       ${pager(prev && [base + '/dang-bai/' + prev.id, prev.title], next && [base + '/dang-bai/' + next.id, next.title])}
@@ -327,7 +329,7 @@ async function lab3d(C, el) {
 function quiz(C, el, id, P) {
   let filter = store.get('qf:' + C.slug, 'all'), pick = null;
   el.innerHTML = `
-  <h2>Trắc nghiệm nhanh, chấm ngay</h2>
+  <h2>${esc(C.quizTitle || 'Trắc nghiệm nhanh, chấm ngay')}</h2>
   <p class="lead">${C.quiz.length} câu theo ${C.quizTopics.length} chủ đề. Chọn đáp án để biết đúng sai và xem giải thích. Kết quả lưu trên máy của em.</p>
   <div class="chips" id="qf" role="group" aria-label="Lọc câu hỏi"></div>
   <div class="qbar"><div><div class="score" id="qscore"></div><div class="muted" style="font-size:14px" id="qsub"></div></div><div class="bar" id="qmeter"></div><div class="btns"><button class="btn sm pri" id="qmix">Trộn đề 10 câu</button><button class="btn sm" id="qreset">Làm lại</button></div></div>
@@ -394,7 +396,7 @@ function bankView(C, el) {
   let ft = store.get('bf:' + C.slug, 'all'), fl = 'all';
   el.innerHTML = `
   <h2>${esc(C.bankTitle || 'Luyện bài dạng đề thi')}</h2>
-  <p class="lead">${B.length} bài theo ${C.bankTopics.length} chủ đề, có ba mức: cơ bản, vận dụng, vận dụng cao. Tự làm ra giấy rồi mở đáp số, sau đó xem lời giải chi tiết.</p>
+  <p class="lead">${B.length} bài theo ${C.bankTopics.length} chủ đề, có ba mức: ${C.bankLevels.join(', ').toLowerCase()}. ${C.bankLead || 'Tự làm ra giấy rồi mở đáp số, sau đó xem lời giải chi tiết.'}</p>
   <div class="chips" id="bt" role="group" aria-label="Lọc theo chủ đề"></div>
   <div class="chips" id="bl" role="group" aria-label="Lọc theo mức độ" style="margin-top:8px"></div>
   <div class="qbar"><div><div class="score" id="bs"></div><div class="muted" style="font-size:14px" id="bsub"></div></div><div class="btns"><button class="btn sm pri" id="brand">Chọn một bài chưa làm</button></div></div>
@@ -411,8 +413,8 @@ function bankView(C, el) {
       const b = B[i];
       return `<div class="q" id="b${i}"><div class="t"><span>${esc(C.bankTopics[b[0]])} · <span class="tag ${b[1] === 2 ? 'r' : b[1] === 1 ? '' : 'b'}">${C.bankLevels[b[1]]}</span></span><span>Bài ${n + 1}</span></div>
         <div class="ask">${b[2]}</div>
-        <details><summary>Xem đáp số</summary><div class="sol">${b[3]}</div></details>
-        <details><summary>Xem lời giải chi tiết</summary><div class="sol">${b[4]}</div></details>
+        <details><summary>${esc(C.bankAnsLabel || 'Xem đáp số')}</summary><div class="sol">${b[3]}</div></details>
+        <details><summary>${esc(C.bankSolLabel || 'Xem lời giải chi tiết')}</summary><div class="sol">${b[4]}</div></details>
         <div class="btns" style="margin-top:8px"><button class="btn sm ${D[i] ? '' : 'pri'}" data-d="${i}">${D[i] ? '✓ Đã làm được (bấm để bỏ)' : 'Em đã làm được bài này'}</button></div></div>`;
     }).join('') : '<p class="muted">Không có bài nào khớp bộ lọc. Hãy chọn chủ đề hoặc mức khác.</p>';
     const d = L.filter(i => D[i]).length;
@@ -445,12 +447,13 @@ function bankView(C, el) {
 /* ---------- đề trắc nghiệm theo định dạng Hưng Yên (tự chấm) ---------- */
 const numOf = v => { const t = String(v ?? '').trim().replace(/\s/g, '').replace(',', '.'); return t === '' ? NaN : Number(t); };
 const TF_PTS = [0, 0.1, 0.25, 0.5, 1];
-function hyGrade(E, a) {
+function hyGrade(E, a, F = {}) {
+  const mp = F.mcPts ?? 0.25, sp = F.saPts ?? 0.25;
   const mc = E.mc.map((q, i) => a.mc[i] === q[2]);
   const tf = E.tf.map((t, i) => t.items.map((it, j) => (a.tf[i] || {})[j] === it[1]));
   const sa = E.sa.map((q, i) => { const x = numOf(a.sa[i]), y = numOf(q[1]); return !isNaN(x) && Math.abs(x - y) < 1e-9; });
-  const p1 = mc.filter(Boolean).length * 0.25, p2 = tf.reduce((s, r) => s + TF_PTS[r.filter(Boolean).length], 0), p3 = sa.filter(Boolean).length * 0.25;
-  return { mc, tf, sa, p1, p2, p3, total: Math.round((p1 + p2 + p3) * 100) / 100 };
+  const p1 = mc.filter(Boolean).length * mp, p2 = tf.reduce((s, r) => s + TF_PTS[r.filter(Boolean).length], 0), p3 = sa.filter(Boolean).length * sp;
+  return { mc, tf, sa, p1, p2, p3, m1: E.mc.length * mp, m2: E.tf.length, m3: E.sa.length * sp, total: Math.round((p1 + p2 + p3) * 100) / 100 };
 }
 const fmtPt = x => String(Math.round(x * 100) / 100).replace('.', ',');
 function hyExam(C, el, id, P, base) {
@@ -474,15 +477,15 @@ function hyExam(C, el, id, P, base) {
   const sk = `hy:${C.slug}:${k}`;
   let S = store.get(sk, { a: { mc: {}, tf: {}, sa: {} }, start: 0, sub: false });
   const save = () => store.set(sk, S);
-  const G = S.sub ? hyGrade(E, S.a) : null;
+  const G = S.sub ? hyGrade(E, S.a, F) : null;
   const L = 'ABCD';
   el.innerHTML = `
   <div class="ebar"><span class="clock" id="clock"></span><span id="cnt" class="muted" style="font-size:14px"></span><span class="sp"></span>
     ${S.sub ? `<button class="btn sm pri" id="again">Làm lại đề này</button>` : `<button class="btn sm pri" id="go">${S.start ? 'Nộp bài' : 'Bắt đầu làm bài'}</button>`}
     <a class="btn sm" href="${base}/${sec}">Danh sách đề</a></div>
-  ${G ? `<div class="result"><div class="big">${fmtPt(G.total)}<small>/10 điểm</small></div><div class="parts3"><div><b>${fmtPt(G.p1)}</b>/6,5<span>Phần I · đúng ${G.mc.filter(Boolean).length}/${E.mc.length} câu</span></div><div><b>${fmtPt(G.p2)}</b>/2<span>Phần II · đúng ${G.tf.flat().filter(Boolean).length}/${E.tf.length * 4} ý</span></div><div><b>${fmtPt(G.p3)}</b>/1,5<span>Phần III · đúng ${G.sa.filter(Boolean).length}/${E.sa.length} câu</span></div></div><p class="muted" style="margin:8px 0 0;font-size:14px">Câu sai được tô đỏ, đáp án đúng tô xanh. Đọc giải thích bên dưới từng câu.</p></div>` : ''}
+  ${G ? `<div class="result"><div class="big">${fmtPt(G.total)}<small>/10 điểm</small></div><div class="parts3"><div><b>${fmtPt(G.p1)}</b>/${fmtPt(G.m1)}<span>Phần I · đúng ${G.mc.filter(Boolean).length}/${E.mc.length} câu</span></div><div><b>${fmtPt(G.p2)}</b>/${fmtPt(G.m2)}<span>Phần II · đúng ${G.tf.flat().filter(Boolean).length}/${E.tf.length * 4} ý</span></div><div><b>${fmtPt(G.p3)}</b>/${fmtPt(G.m3)}<span>Phần III · đúng ${G.sa.filter(Boolean).length}/${E.sa.length} câu</span></div></div><p class="muted" style="margin:8px 0 0;font-size:14px">Câu sai được tô đỏ, đáp án đúng tô xanh. Đọc giải thích bên dưới từng câu.</p></div>` : ''}
   <div class="exam hy ${S.start || S.sub ? '' : 'locked'}">
-    <div class="head"><b>${esc(E.title.toUpperCase())}</b><span class="muted">Môn Toán · Thời gian làm bài ${F.minutes} phút</span></div>
+    <div class="head"><b>${esc(E.title.toUpperCase())}</b><span class="muted">Môn ${esc(C.subjectName || "Toán")} · Thời gian làm bài ${F.minutes} phút</span></div>
     ${!S.start && !S.sub ? `<div class="cover"><p>Đề có ${E.mc.length + E.tf.length + E.sa.length} câu. Khi bấm <b>Bắt đầu làm bài</b>, đồng hồ ${F.minutes} phút sẽ chạy. Hết giờ máy tự nộp bài.</p><button class="btn pri" id="go2">Bắt đầu làm bài</button></div>` : ''}
     <h3 class="ph">${esc(F.parts[0][0])}</h3><p class="muted">${F.parts[0][1]}</p>
     ${E.mc.map((q, i) => `<div class="hq ${G ? (G.mc[i] ? 'good' : 'bad') : ''}"><div class="ask"><b>Câu ${i + 1}.</b> ${q[0]}</div>
@@ -514,7 +517,7 @@ function hyExam(C, el, id, P, base) {
   };
   function submit(auto) {
     if (!auto && count() < total && !confirm(`Em còn ${total - count()} chỗ chưa trả lời. Vẫn nộp bài?`)) return;
-    S.sub = true; S.score = hyGrade(E, S.a).total; save(); route();
+    S.sub = true; S.score = hyGrade(E, S.a, F).total; save(); route();
   }
   const start = () => { S.start = Date.now(); save(); route(); };
   el.querySelector('#go')?.addEventListener('click', () => S.start ? submit() : start());
@@ -543,8 +546,8 @@ function hyExam(C, el, id, P, base) {
 function exams(C, el, id, P, base) {
   if (!id) {
     el.innerHTML = `
-    <h2>Đề thi thử</h2>
-    <p class="lead">Mỗi đề 120 phút, thang 10 điểm, theo cấu trúc thường gặp: thống kê – xác suất, rút gọn, phương trình và bài toán thực tế, hình thực tế, hình đường tròn, câu vận dụng cao. Làm ra giấy như thi thật rồi mới mở lời giải.</p>
+    <h2>${esc(C.examTitle || 'Đề thi thử')}</h2>
+    <p class="lead">${C.examLead || 'Mỗi đề 120 phút, thang 10 điểm, theo cấu trúc thường gặp: thống kê – xác suất, rút gọn, phương trình và bài toán thực tế, hình thực tế, hình đường tròn, câu vận dụng cao. Làm ra giấy như thi thật rồi mới mở lời giải.'}</p>
     <div class="grid">${C.exams.map((x, k) => `
       <a class="card" href="${base}/de-thi/${k + 1}"><div class="in">
         <div><span class="tag ${P.exam[k] ? 'g' : 'b'}">${P.exam[k] ? 'Đã làm · ' + esc(P.exam[k]) + ' điểm' : '120 phút'}</span></div>
@@ -561,8 +564,8 @@ function exams(C, el, id, P, base) {
     <label class="chk" style="min-height:38px">Tự chấm: <input type="number" id="pt" min="0" max="10" step="0.25" style="width:5.5em;height:38px;border:1.5px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg);color:var(--ink)" value="${esc(P.exam[k] ?? '')}"> điểm</label>
     <a class="btn sm" href="${base}/de-thi">Danh sách đề</a></div>
   <div class="exam">
-    <div class="head"><b>${esc(x.title.toUpperCase())}</b><span class="muted">Môn Toán · Thời gian làm bài 120 phút</span></div>
-    ${x.items.map((b, n) => `<div class="bai"><h3>Bài ${n + 1} <em>(${b.pts} điểm)</em></h3>${b.q}<details><summary>Lời giải và biểu điểm</summary><div class="sol">${b.svg ? `<div class="fig">${b.svg}</div>` : ''}${b.sol}</div></details></div>`).join('')}
+    <div class="head"><b>${esc(x.title.toUpperCase())}</b><span class="muted">Môn ${esc(C.subjectName || 'Toán')} · Thời gian làm bài 120 phút</span></div>
+    ${x.items.map((b, n) => `<div class="bai">${b.h ? `<h3 class="ph" style="margin-top:6px">${b.h}</h3>` : ''}<h3>${b.label || (C.itemWord || 'Bài') + ' ' + (n + 1)} <em>(${b.pts} điểm)</em></h3>${b.q}<details><summary>${C.examSolLabel || 'Lời giải và biểu điểm'}</summary><div class="sol">${b.svg ? `<div class="fig">${b.svg}</div>` : ''}${b.sol}</div></details></div>`).join('')}
   </div>
   ${pager(C.exams[k - 1] && [base + '/de-thi/' + k, C.exams[k - 1].title], C.exams[k + 1] && [base + '/de-thi/' + (k + 2), C.exams[k + 1].title])}`;
   const clock = el.querySelector('#clock'), go = el.querySelector('#tgo');
