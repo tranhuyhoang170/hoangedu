@@ -127,7 +127,7 @@ function renderHome() {
       <div>
         <h1>Học dễ hiểu, <em>miễn phí</em> cho mọi học sinh</h1>
         <p class="lead">Ôn thi vào lớp 10 bám sát đề tỉnh Hưng Yên (gồm cả khu vực Thái Bình cũ): Toán thi trắc nghiệm 90 phút có phòng thi tự chấm, Ngữ văn tự luận 120 phút có bài mẫu và hướng dẫn chấm, Tiếng Anh 40 câu 60 phút tự chấm. Có thêm Toán 10, Ngữ văn 10 để học tiếp.</p>
-        <div class="stats"><div><b>5</b>khoá học đang mở</div><div><b>89</b>bài Toán dạng đề</div><div><b>7</b>đề tự chấm</div><div><b>4</b>đề Văn Hưng Yên</div></div>
+        <div class="stats"><div><b>5</b>khoá học đang mở</div><div><b>89</b>bài Toán dạng đề</div><div><b>9</b>đề tự chấm</div><div><b>8</b>đề Văn Hưng Yên</div></div>
         <div class="btns"><a class="btn yel" href="#/toan-9/de-hung-yen">Thi thử Toán Hưng Yên</a><a class="btn ghost" href="#/van-9">Ôn Văn vào 10</a></div>
       </div>
       ${HERO}
@@ -153,7 +153,7 @@ function renderHome() {
       <h2>Học thế nào cho hiệu quả?</h2>
       <div class="feat">
         <div>${IC.book}<h4>Hiểu bằng hình</h4><p class="muted">Mỗi chủ đề có hình minh hoạ, công thức cần nhớ và lỗi hay gặp.</p></div>
-        <div>${IC.list}<h4>Luyện theo dạng</h4><p class="muted">Toán: 27 dạng bài và 89 bài luyện dạng đề. Văn: 14 dạng câu hỏi có bài mẫu.</p></div>
+        <div>${IC.list}<h4>Luyện theo dạng</h4><p class="muted">Toán: 27 dạng bài và 89 bài luyện dạng đề. Văn: 14 dạng câu hỏi và 30 bài luyện có bài mẫu.</p></div>
         <div>${IC.cube}<h4>Thấy được không gian</h4><p class="muted">Xoay hình trụ, nón, cầu; xem chúng được tạo ra bằng phép quay và trải phẳng ra sao.</p></div>
         <div>${IC.calc}<h4>Bấm máy nhanh, chắc</h4><p class="muted">Hướng dẫn Casio fx-580VN X và fx-570VN Plus: giải phương trình, hệ, kiểm tra rút gọn bằng CALC.</p></div>
         <div>${IC.clock}<h4>Thi thử như thật</h4><p class="muted">Đề Toán trắc nghiệm bấm giờ, nộp là có điểm. Đề Văn 120 phút viết ra giấy rồi đối chiếu hướng dẫn chấm.</p></div>

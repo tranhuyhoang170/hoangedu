@@ -5,6 +5,7 @@ import { exams } from './exams.js';
 import { calc } from './calc.js';
 import { bank, bankTopics, bankLevels } from './bank.js';
 import { hyExams, hyFormat } from './hy.js';
+import { hyExams2 } from './hy2.js';
 
 export default {
   slug: 'toan-9',
@@ -27,7 +28,7 @@ export default {
   hy: {
     title: 'Đề thi thử theo định dạng Hưng Yên',
     lead: 'Làm trên máy như thi thật: đồng hồ 90 phút, bấm chọn đáp án, nộp bài là có điểm ngay kèm giải thích từng câu. Đề do Học Dễ Hiểu soạn theo đúng cấu trúc đề tuyển sinh lớp 10 Hưng Yên năm 2026, không phải đề chính thức.',
-    format: hyFormat, exams: hyExams,
+    format: hyFormat, exams: [...hyExams, ...hyExams2],
     sources: 'Cấu trúc đề theo đề tuyển sinh lớp 10 môn Toán năm học 2026–2027 của Sở GD&ĐT Hưng Yên (thi ngày 26/05/2026). Điểm từng phần tính theo cách chấm phổ biến của dạng đề này.'
   },
   // [tên, ghi chú, tuần bắt đầu (0-8), số tuần, luyện đề?]
