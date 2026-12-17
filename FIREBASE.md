@@ -1,0 +1,20 @@
+# Bật đăng nhập cho HoangEdu (Firebase miễn phí)
+
+Khi `assets/firebase-config.js` còn `null`, trang chạy không cần đăng nhập. Làm 6 bước dưới đây một lần là bật đăng nhập.
+
+1. Vào https://console.firebase.google.com bằng tài khoản Google, bấm **Create a project**, đặt tên `hoangedu`, tắt Google Analytics.
+2. **Build › Authentication › Get started › Sign-in method**: bật **Email/Password** (chỉ dòng đầu), Save.
+3. **Authentication › Settings › Authorized domains › Add domain**: thêm `tranhuyhoang170.github.io`.
+4. **Build › Firestore Database › Create database**: chọn vùng `asia-southeast1` (Singapore), chế độ **production**. Sang tab **Rules**, xoá hết rồi dán nội dung tệp `firestore.rules`, bấm **Publish**.
+5. **Project settings (bánh răng) › Your apps › biểu tượng `</>`**: đặt tên `hoangedu`, không chọn Hosting, Register. Sao chép khối `firebaseConfig`.
+6. Dán khối đó vào `assets/firebase-config.js` (thay `null`) rồi đẩy lên GitHub.
+
+Sau đó mở trang ngay: màn hình **Tạo tài khoản quản lý** hiện ra. Tài khoản tạo đầu tiên là admin. Hãy làm bước này ngay sau khi bật, vì ai mở trang trước sẽ thành admin.
+
+## Dùng hằng ngày
+- Admin vào **Quản lý học sinh › + Tạo tài khoản**: nhập họ tên, tên đăng nhập, mật khẩu (có nút tạo ngẫu nhiên), lớp. Bấm sao chép để gửi cho học sinh.
+- Bấm vào một học sinh để xem tiến độ từng khoá, điểm thi thử, nhật ký học và các máy đã đăng nhập (loại máy, hệ điều hành, trình duyệt, giờ).
+- Khoá / mở khoá tài khoản ở trang chi tiết.
+- Học sinh quên mật khẩu: xoá tài khoản đó trong Firebase Console › Authentication › Users, rồi tạo lại đúng tên đăng nhập trên trang. Tiến độ cũ tự chuyển sang.
+
+Gói miễn phí của Firebase đủ cho vài trăm học sinh (50.000 lượt đọc và 20.000 lượt ghi mỗi ngày).

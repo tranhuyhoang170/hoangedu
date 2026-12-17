@@ -1,0 +1,38 @@
+rules_version = '2';
+// Luật bảo mật dữ liệu HoangEdu. Dán toàn bộ vào Firebase Console › Firestore Database › Rules › Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function hasProfile() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function active() { return hasProfile() && me().disabled != true; }
+    function isAdmin() { return active() && me().role == 'admin'; }
+
+    // Đánh dấu trang đã có admin đầu tiên. Chỉ tạo được một lần.
+    match /meta/setup {
+      allow read: if true;
+      allow create: if signedIn()
+        && !exists(/databases/$(database)/documents/meta/setup)
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Hồ sơ tài khoản: admin quản lý; học sinh chỉ đọc hồ sơ của mình và cập nhật lần vào gần nhất.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if isAdmin()
+        || (signedIn() && request.auth.uid == uid && request.resource.data.role == 'admin'
+            && !exists(/databases/$(database)/documents/meta/setup)
+            && existsAfter(/databases/$(database)/documents/meta/setup));
+      allow update: if isAdmin()
+        || (active() && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen', 'lastDevice']));
+      allow delete: if isAdmin();
+    }
+
+    // Tiến độ học, nhật ký học và các lần đăng nhập của từng người.
+    match /progress/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if (active() && request.auth.uid == uid) || isAdmin();
+    }
+  }
+}

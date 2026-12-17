@@ -34,3 +34,6 @@ Công thức viết trong chuỗi ``String.raw`...` `` với `\( ... \)` (cùng 
 - **Ngữ văn 10:** 6 chủ đề theo thể loại và kĩ năng, trắc nghiệm, đề kiểm tra.
 
 Ngữ liệu đọc hiểu môn Văn do Học Dễ Hiểu tự biên soạn hoặc trích văn học dân gian, trung đại (thuộc phạm vi công cộng). Các đề là đề luyện theo định dạng, không phải đề chính thức.
+
+## Đăng nhập và quản lý học sinh
+Xem [FIREBASE.md](FIREBASE.md) để bật đăng nhập (admin tạo tài khoản, theo dõi tiến độ, điểm thi và máy đăng nhập của học sinh).
