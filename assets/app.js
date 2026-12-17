@@ -50,6 +50,8 @@ const IC = {
   cube: '<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="var(--soft)"/><ellipse cx="24" cy="14" rx="10" ry="4" fill="none" stroke="var(--blue)" stroke-width="3"/><path d="M14 14v18a10 4 0 0 0 20 0V14" fill="none" stroke="var(--blue)" stroke-width="3"/></svg>',
   check: '<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="var(--soft)"/><circle cx="24" cy="24" r="12" fill="none" stroke="var(--ok)" stroke-width="3"/><path d="M18 24l4 4 8-8" fill="none" stroke="var(--ok)" stroke-width="3" stroke-linecap="round"/></svg>',
   calc: '<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="var(--soft)"/><rect x="14" y="9" width="20" height="30" rx="4" fill="none" stroke="var(--blue)" stroke-width="3"/><rect x="18" y="13" width="12" height="6" rx="1" fill="var(--hi)"/><g fill="var(--blue)"><circle cx="19" cy="25" r="1.8"/><circle cx="24" cy="25" r="1.8"/><circle cx="29" cy="25" r="1.8"/><circle cx="19" cy="31" r="1.8"/><circle cx="24" cy="31" r="1.8"/><circle cx="29" cy="31" r="1.8"/></g></svg>',
+  star: '<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="var(--soft)"/><path d="M24 10l4.2 8.6 9.4 1.4-6.8 6.6 1.6 9.4L24 31.6l-8.4 4.4 1.6-9.4-6.8-6.6 9.4-1.4z" fill="var(--hi)" stroke="var(--red)" stroke-width="2.4" stroke-linejoin="round"/></svg>',
+  pen: '<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="var(--soft)"/><path d="M14 34l3-9 14-14 6 6-14 14z" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/><path d="M13 38h22" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/></svg>',
   clock: '<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="var(--soft)"/><circle cx="24" cy="25" r="12" fill="none" stroke="var(--red)" stroke-width="3"/><path d="M24 18v7l5 3M20 10h8" fill="none" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/></svg>'
 };
 
@@ -63,16 +65,40 @@ const SECTIONS = [
   ['trac-nghiem', 'Trắc nghiệm', 'check'],
   ['de-thi', 'Đề thi thử', 'clock']
 ];
+// Mỗi khoá học có thể tự khai báo C.sections; không có thì dùng mặc định ở trên.
+const secs = C => C.sections || SECTIONS;
+
+/* ---------- menu môn học → lớp ---------- */
+function renderNav() {
+  const nav = document.querySelector('.mainnav');
+  if (!nav) return;
+  nav.innerHTML = `<a href="#/" data-nav="home">Trang chủ</a>` + catalog.subjects.map(s => `
+    <div class="dd" data-subj="${s.id}"><button class="ddb" aria-expanded="false" aria-haspopup="true">${esc(s.short || s.name)} <span aria-hidden="true">▾</span></button>
+      <div class="ddp" role="menu"><div class="ddh">${esc(s.name)}</div>${s.courses.map(c => c.ready
+        ? `<a role="menuitem" href="#/${c.slug}"><b>${esc(c.grade)}</b><small>${esc(c.title)}</small></a>`
+        : `<span class="off"><b>${esc(c.grade)}</b><small>Sắp có</small></span>`).join('')}</div></div>`).join('');
+  const closeAll = except => nav.querySelectorAll('.dd.open').forEach(d => { if (d !== except) { d.classList.remove('open'); d.querySelector('.ddb').setAttribute('aria-expanded', 'false'); } });
+  nav.addEventListener('click', e => {
+    const b = e.target.closest('.ddb');
+    if (b) { const d = b.parentElement, o = !d.classList.contains('open'); closeAll(d); d.classList.toggle('open', o); b.setAttribute('aria-expanded', String(o)); return; }
+    if (e.target.closest('.ddp a')) closeAll();
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.mainnav')) closeAll(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+}
+function markNav(slug) {
+  const f = slug && findCourse(slug);
+  document.querySelectorAll('.mainnav [data-nav="home"]').forEach(a => a.classList.toggle('on', !slug));
+  document.querySelectorAll('.mainnav .dd').forEach(d => d.classList.toggle('on', !!f && f.s.id === d.dataset.subj));
+  document.querySelectorAll('.mainnav .ddp a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + slug));
+}
 
 /* ---------- router ---------- */
 async function route() {
   if (cleanup) { try { cleanup(); } catch {} cleanup = null; }
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   const [slug, section = '', id] = parts;
-  document.querySelectorAll('.mainnav a').forEach(a => {
-    const n = a.dataset.nav;
-    a.classList.toggle('on', (!slug && n === 'home') || (slug === 'toan-9' && ((n === '3d' && section === 'hinh-3d') || (n === 'calc' && section === 'may-tinh') || (n === 'exam' && section === 'de-thi') || (n === 'toan-9' && !['hinh-3d', 'de-thi', 'may-tinh'].includes(section)))));
-  });
+  markNav(slug);
   try {
     if (!slug) { renderHome(); }
     else {
@@ -147,7 +173,7 @@ async function renderCourse(C, found, section, id) {
       <div class="crumbs"><a href="#/">Môn học</a> › ${esc(found.s.name)} › ${esc(found.c.grade)}</div>
       <h1>${esc(C.title)}</h1>
       <p class="lead" style="margin:0">${esc(C.subtitle)}</p>
-      <nav class="tabs" aria-label="Mục của khoá học">${SECTIONS.map(([k, n]) => `<a href="${base}${k ? '/' + k : ''}" class="${k === section ? 'on' : ''}">${n}</a>`).join('')}</nav>
+      <nav class="tabs" aria-label="Mục của khoá học">${secs(C).map(([k, n]) => `<a href="${base}${k ? '/' + k : ''}" class="${k === section ? 'on' : ''}">${n}</a>`).join('')}</nav>
     </div>
   </section>`;
   const body = document.createElement('div');
@@ -155,35 +181,42 @@ async function renderCourse(C, found, section, id) {
   app.innerHTML = head;
   app.appendChild(body);
   const P = getProg(C.slug);
-  const views = { '': overview, 'ly-thuyet': theory, 'dang-bai': forms, 'truc-quan': labs2d, 'hinh-3d': lab3d, 'trac-nghiem': quiz, 'de-thi': exams, 'may-tinh': calcGuide };
+  const views = { '': overview, 'ly-thuyet': theory, 'dang-bai': forms, 'truc-quan': labs2d, 'hinh-3d': lab3d, 'trac-nghiem': quiz, 'de-thi': exams, 'may-tinh': calcGuide, 'de-hung-yen': hyExam, 'bai-tap': bankView, 'de-trac-nghiem': hyExam };
   const v = views[section];
   if (!v) { body.innerHTML = '<p>Không tìm thấy mục này.</p>'; return; }
-  document.title = `${SECTIONS.find(s => s[0] === section)[1]} · ${C.title} · Học Dễ Hiểu`;
+  const sec = secs(C).find(s => s[0] === section);
+  if (!sec) { body.innerHTML = '<p>Không tìm thấy mục này.</p>'; return; }
+  document.title = `${sec[1]} · ${C.title} · Học Dễ Hiểu`;
   await v(C, body, id, P, base);
 }
 
 /* ---------- tổng quan ---------- */
 function overview(C, el, id, P, base) {
-  const chDone = C.chapters.filter(c => P.ch[c.id]).length;
-  const fmDone = C.forms.filter(f => P.fm[f.id]).length;
-  const qDone = Object.keys(P.quiz).length, qOk = Object.entries(P.quiz).filter(([i, a]) => C.quiz[i] && C.quiz[i][3] === a).length;
-  const exDone = Object.keys(P.exam).length;
-  const cont = C.chapters.find(c => !P.ch[c.id]) || C.chapters[0];
+  const tile = (label, done, total, bad = 0) => total ? `<div><span class="muted">${label}</span><b>${done}/${total}</b><div class="bar"><i style="width:${done / total * 100}%"></i>${bad ? `<i class="n" style="width:${bad / total * 100}%"></i>` : ''}</div></div>` : '';
+  const ch = C.chapters || [], fm = C.forms || [], qz = C.quiz || [], ex = C.exams || [];
+  const qDone = Object.keys(P.quiz).filter(i => qz[i]).length, qOk = Object.entries(P.quiz).filter(([i, a]) => qz[i] && qz[i][3] === a).length;
+  const bankDone = C.bank ? Object.keys(store.get('bank:' + C.slug, {})).length : 0;
+  const hyDone = C.hy ? C.hy.exams.filter((_, k) => store.get(`hy:${C.slug}:${k}`, {}).sub).length : 0;
+  const cont = ch.find(c => !P.ch[c.id]) || ch[0];
+  const weeks = C.roadWeeks || 8;
   el.innerHTML = `
+  ${C.examInfo ? `<div class="box tip" style="margin-top:0"><b>${esc(C.examInfo[0])}</b>${C.examInfo[1]}</div>` : ''}
   <h2>Tiến độ của em</h2>
   <div class="prog">
-    <div><span class="muted">Lý thuyết đã học</span><b>${chDone}/${C.chapters.length}</b><div class="bar"><i style="width:${chDone / C.chapters.length * 100}%"></i></div></div>
-    <div><span class="muted">Dạng bài đã luyện</span><b>${fmDone}/${C.forms.length}</b><div class="bar"><i style="width:${fmDone / C.forms.length * 100}%"></i></div></div>
-    <div><span class="muted">Trắc nghiệm đúng</span><b>${qOk}/${C.quiz.length}</b><div class="bar"><i style="width:${qOk / C.quiz.length * 100}%"></i><i class="n" style="width:${(qDone - qOk) / C.quiz.length * 100}%"></i></div></div>
-    <div><span class="muted">Đề thi đã làm</span><b>${exDone}/${C.exams.length}</b><div class="bar"><i style="width:${exDone / C.exams.length * 100}%"></i></div></div>
+    ${tile('Lý thuyết đã học', ch.filter(c => P.ch[c.id]).length, ch.length)}
+    ${tile('Dạng bài đã luyện', fm.filter(f => P.fm[f.id]).length, fm.length)}
+    ${tile('Bài luyện đã làm', bankDone, C.bank ? C.bank.length : 0)}
+    ${tile('Trắc nghiệm đúng', qOk, qz.length, qDone - qOk)}
+    ${tile(C.hy ? 'Đề trắc nghiệm đã nộp' : '', hyDone, C.hy ? C.hy.exams.length : 0)}
+    ${tile('Đề tự luận đã làm', Object.keys(P.exam).length, ex.length)}
   </div>
-  <div class="btns" style="margin-top:16px"><a class="btn pri" href="${base}/ly-thuyet/${cont.id}">Học tiếp: ${esc(cont.title)}</a></div>
-  <h2 style="margin-top:40px">Lộ trình 8 tuần trước kỳ thi</h2>
-  <p class="lead">Phần dễ lấy điểm học trước, hình học chứng minh học sau. Thanh màu đỏ là thời gian luyện đề tính giờ.</p>
-  <div class="weeks" aria-hidden="true"><span>Tuần 1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
-  <div class="road">${C.roadmap.map(r => `<div class="row"><div class="lab"><b>${esc(r[0])}</b><small>${esc(r[1])}</small></div><div class="track"><i class="${r[4] ? 'r' : ''}" style="left:${r[2] / 8 * 100}%;width:${r[3] / 8 * 100}%"></i></div></div>`).join('')}</div>
+  ${cont ? `<div class="btns" style="margin-top:16px"><a class="btn pri" href="${base}/ly-thuyet/${cont.id}">Học tiếp: ${esc(cont.title)}</a></div>` : ''}
+  ${C.roadmap ? `<h2 style="margin-top:40px">${esc(C.roadTitle || 'Lộ trình 8 tuần trước kỳ thi')}</h2>
+  <p class="lead">${C.roadLead || 'Phần dễ lấy điểm học trước, phần khó học sau. Thanh màu đỏ là thời gian luyện đề tính giờ.'}</p>
+  <div class="weeks" aria-hidden="true" style="grid-template-columns:repeat(${weeks},1fr)">${Array.from({ length: weeks }, (_, i) => `<span>${i ? i + 1 : 'Tuần 1'}</span>`).join('')}</div>
+  <div class="road">${C.roadmap.map(r => `<div class="row"><div class="lab"><b>${esc(r[0])}</b><small>${esc(r[1])}</small></div><div class="track"><i class="${r[4] ? 'r' : ''}" style="left:${r[2] / weeks * 100}%;width:${r[3] / weeks * 100}%"></i></div></div>`).join('')}</div>` : ''}
   <h2 style="margin-top:40px">Học theo mục</h2>
-  <div class="links">${SECTIONS.slice(1).map(([k, n, ic]) => `<a class="link" href="${base}/${k}">${IC[ic]}<span><b>${n}</b><small>${C.sectionDesc[k]}</small></span></a>`).join('')}</div>`;
+  <div class="links">${secs(C).slice(1).map(([k, n, ic]) => `<a class="link" href="${base}/${k}">${IC[ic]}<span><b>${n}</b><small>${C.sectionDesc[k] || ''}</small></span></a>`).join('')}</div>`;
 }
 
 /* ---------- lý thuyết ---------- */
@@ -355,6 +388,157 @@ function calcGuide(C, el) {
   draw();
 }
 
+/* ---------- luyện bài dạng đề (ngân hàng bài) ---------- */
+function bankView(C, el) {
+  const B = C.bank, key = 'bank:' + C.slug;
+  let ft = store.get('bf:' + C.slug, 'all'), fl = 'all';
+  el.innerHTML = `
+  <h2>${esc(C.bankTitle || 'Luyện bài dạng đề thi')}</h2>
+  <p class="lead">${B.length} bài theo ${C.bankTopics.length} chủ đề, có ba mức: cơ bản, vận dụng, vận dụng cao. Tự làm ra giấy rồi mở đáp số, sau đó xem lời giải chi tiết.</p>
+  <div class="chips" id="bt" role="group" aria-label="Lọc theo chủ đề"></div>
+  <div class="chips" id="bl" role="group" aria-label="Lọc theo mức độ" style="margin-top:8px"></div>
+  <div class="qbar"><div><div class="score" id="bs"></div><div class="muted" style="font-size:14px" id="bsub"></div></div><div class="btns"><button class="btn sm pri" id="brand">Chọn một bài chưa làm</button></div></div>
+  <div class="qs" id="bq"></div>`;
+  const bt = el.querySelector('#bt'), bl = el.querySelector('#bl'), bq = el.querySelector('#bq');
+  bt.innerHTML = [['all', 'Tất cả chủ đề'], ...C.bankTopics.map((t, i) => [String(i), t])].map(([k, t]) => `<button class="chip" data-t="${k}">${esc(t)}</button>`).join('');
+  bl.innerHTML = [['all', 'Mọi mức'], ...C.bankLevels.map((t, i) => [String(i), t])].map(([k, t]) => `<button class="chip" data-l="${k}">${esc(t)}</button>`).join('');
+  const ids = () => B.map((_, i) => i).filter(i => (ft === 'all' || String(B[i][0]) === ft) && (fl === 'all' || String(B[i][1]) === fl));
+  function draw() {
+    const D = store.get(key, {}), L = ids();
+    bt.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.t === ft)));
+    bl.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.l === fl)));
+    bq.innerHTML = L.length ? L.map((i, n) => {
+      const b = B[i];
+      return `<div class="q" id="b${i}"><div class="t"><span>${esc(C.bankTopics[b[0]])} · <span class="tag ${b[1] === 2 ? 'r' : b[1] === 1 ? '' : 'b'}">${C.bankLevels[b[1]]}</span></span><span>Bài ${n + 1}</span></div>
+        <div class="ask">${b[2]}</div>
+        <details><summary>Xem đáp số</summary><div class="sol">${b[3]}</div></details>
+        <details><summary>Xem lời giải chi tiết</summary><div class="sol">${b[4]}</div></details>
+        <div class="btns" style="margin-top:8px"><button class="btn sm ${D[i] ? '' : 'pri'}" data-d="${i}">${D[i] ? '✓ Đã làm được (bấm để bỏ)' : 'Em đã làm được bài này'}</button></div></div>`;
+    }).join('') : '<p class="muted">Không có bài nào khớp bộ lọc. Hãy chọn chủ đề hoặc mức khác.</p>';
+    const d = L.filter(i => D[i]).length;
+    el.querySelector('#bs').textContent = `${d}/${L.length} bài đã làm được`;
+    el.querySelector('#bsub').textContent = `Tổng cộng ${Object.keys(D).length}/${B.length} bài trong ngân hàng`;
+    math(bq);
+  }
+  bt.addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; ft = b.dataset.t; store.set('bf:' + C.slug, ft); draw(); });
+  bl.addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; fl = b.dataset.l; draw(); });
+  bq.addEventListener('click', e => {
+    const b = e.target.closest('[data-d]'); if (!b) return;
+    const D = store.get(key, {}), i = b.dataset.d;
+    if (D[i]) delete D[i]; else D[i] = 1;
+    store.set(key, D);
+    b.className = 'btn sm ' + (D[i] ? '' : 'pri');
+    b.textContent = D[i] ? '✓ Đã làm được (bấm để bỏ)' : 'Em đã làm được bài này';
+    const L = ids(); el.querySelector('#bs').textContent = `${L.filter(j => D[j]).length}/${L.length} bài đã làm được`;
+    el.querySelector('#bsub').textContent = `Tổng cộng ${Object.keys(D).length}/${B.length} bài trong ngân hàng`;
+  });
+  el.querySelector('#brand').addEventListener('click', () => {
+    const D = store.get(key, {}), L = ids().filter(i => !D[i]);
+    if (!L.length) { alert('Em đã làm hết các bài trong bộ lọc này. Giỏi lắm!'); return; }
+    const i = L[Math.floor(Math.random() * L.length)], card = el.querySelector('#b' + i);
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1600);
+  });
+  draw();
+}
+
+/* ---------- đề trắc nghiệm theo định dạng Hưng Yên (tự chấm) ---------- */
+const numOf = v => { const t = String(v ?? '').trim().replace(/\s/g, '').replace(',', '.'); return t === '' ? NaN : Number(t); };
+const TF_PTS = [0, 0.1, 0.25, 0.5, 1];
+function hyGrade(E, a) {
+  const mc = E.mc.map((q, i) => a.mc[i] === q[2]);
+  const tf = E.tf.map((t, i) => t.items.map((it, j) => (a.tf[i] || {})[j] === it[1]));
+  const sa = E.sa.map((q, i) => { const x = numOf(a.sa[i]), y = numOf(q[1]); return !isNaN(x) && Math.abs(x - y) < 1e-9; });
+  const p1 = mc.filter(Boolean).length * 0.25, p2 = tf.reduce((s, r) => s + TF_PTS[r.filter(Boolean).length], 0), p3 = sa.filter(Boolean).length * 0.25;
+  return { mc, tf, sa, p1, p2, p3, total: Math.round((p1 + p2 + p3) * 100) / 100 };
+}
+const fmtPt = x => String(Math.round(x * 100) / 100).replace('.', ',');
+function hyExam(C, el, id, P, base) {
+  const H = C.hy, F = H.format, sec = location.hash.split('/')[2];
+  if (!id) {
+    el.innerHTML = `
+    <h2>${esc(H.title)}</h2>
+    <p class="lead">${H.lead}</p>
+    <div class="box"><b>Cấu trúc đề</b><ul style="margin:6px 0 0">${F.parts.map(p => `<li><b>${esc(p[0])}</b>: ${p[1]}</li>`).join('')}</ul><p style="margin:8px 0 0">Thời gian làm bài: <b>${F.minutes} phút</b>. Bấm “Nộp bài” để máy chấm ngay và xem giải thích từng câu.</p></div>
+    <div class="grid">${H.exams.map((x, k) => {
+      const st = store.get(`hy:${C.slug}:${k}`, {});
+      return `<a class="card" href="${base}/${sec}/${k + 1}"><div class="in">
+        <div><span class="tag ${st.sub ? 'g' : 'b'}">${st.sub ? 'Đã nộp · ' + fmtPt(st.score) + ' điểm' : F.minutes + ' phút · tự chấm'}</span></div>
+        <h3 style="margin:0">${esc(x.title)}</h3><p>${esc(x.note)}</p></div></a>`;
+    }).join('')}</div>
+    ${H.sources ? `<p class="muted" style="font-size:14px;margin-top:18px">${H.sources}</p>` : ''}`;
+    return;
+  }
+  const k = +id - 1, E = H.exams[k];
+  if (!E) { el.innerHTML = '<p>Không tìm thấy đề.</p>'; return; }
+  const sk = `hy:${C.slug}:${k}`;
+  let S = store.get(sk, { a: { mc: {}, tf: {}, sa: {} }, start: 0, sub: false });
+  const save = () => store.set(sk, S);
+  const G = S.sub ? hyGrade(E, S.a) : null;
+  const L = 'ABCD';
+  el.innerHTML = `
+  <div class="ebar"><span class="clock" id="clock"></span><span id="cnt" class="muted" style="font-size:14px"></span><span class="sp"></span>
+    ${S.sub ? `<button class="btn sm pri" id="again">Làm lại đề này</button>` : `<button class="btn sm pri" id="go">${S.start ? 'Nộp bài' : 'Bắt đầu làm bài'}</button>`}
+    <a class="btn sm" href="${base}/${sec}">Danh sách đề</a></div>
+  ${G ? `<div class="result"><div class="big">${fmtPt(G.total)}<small>/10 điểm</small></div><div class="parts3"><div><b>${fmtPt(G.p1)}</b>/6,5<span>Phần I · đúng ${G.mc.filter(Boolean).length}/${E.mc.length} câu</span></div><div><b>${fmtPt(G.p2)}</b>/2<span>Phần II · đúng ${G.tf.flat().filter(Boolean).length}/${E.tf.length * 4} ý</span></div><div><b>${fmtPt(G.p3)}</b>/1,5<span>Phần III · đúng ${G.sa.filter(Boolean).length}/${E.sa.length} câu</span></div></div><p class="muted" style="margin:8px 0 0;font-size:14px">Câu sai được tô đỏ, đáp án đúng tô xanh. Đọc giải thích bên dưới từng câu.</p></div>` : ''}
+  <div class="exam hy ${S.start || S.sub ? '' : 'locked'}">
+    <div class="head"><b>${esc(E.title.toUpperCase())}</b><span class="muted">Môn Toán · Thời gian làm bài ${F.minutes} phút</span></div>
+    ${!S.start && !S.sub ? `<div class="cover"><p>Đề có ${E.mc.length + E.tf.length + E.sa.length} câu. Khi bấm <b>Bắt đầu làm bài</b>, đồng hồ ${F.minutes} phút sẽ chạy. Hết giờ máy tự nộp bài.</p><button class="btn pri" id="go2">Bắt đầu làm bài</button></div>` : ''}
+    <h3 class="ph">${esc(F.parts[0][0])}</h3><p class="muted">${F.parts[0][1]}</p>
+    ${E.mc.map((q, i) => `<div class="hq ${G ? (G.mc[i] ? 'good' : 'bad') : ''}"><div class="ask"><b>Câu ${i + 1}.</b> ${q[0]}</div>
+      <div class="opts four">${q[1].map((o, j) => `<button class="opt ${G && j === q[2] ? 'ok' : ''} ${G && S.a.mc[i] === j && j !== q[2] ? 'no' : ''}" data-mc="${i}" data-j="${j}" aria-pressed="${S.a.mc[i] === j}" ${G ? 'disabled' : ''}>${L[j]}. ${o}</button>`).join('')}</div>
+      ${G ? `<div class="why"><b>Đáp án ${L[q[2]]}.</b> ${q[3]}</div>` : ''}</div>`).join('')}
+    <h3 class="ph">${esc(F.parts[1][0])}</h3><p class="muted">${F.parts[1][1]}</p>
+    ${E.tf.map((t, i) => `<div class="hq"><div class="ask"><b>Câu ${i + 1}.</b> ${t.stem}</div>
+      <div class="tfl">${t.items.map((it, j) => { const v = (S.a.tf[i] || {})[j]; return `<div class="tfr ${G ? (G.tf[i][j] ? 'good' : 'bad') : ''}"><span class="st"><b>${'abcd'[j]})</b> ${it[0]}</span>
+        <span class="tfb"><button class="opt sm ${G && it[1] ? 'ok' : ''} ${G && v === true && !it[1] ? 'no' : ''}" data-tf="${i}" data-j="${j}" data-v="1" aria-pressed="${v === true}" ${G ? 'disabled' : ''}>Đúng</button><button class="opt sm ${G && !it[1] ? 'ok' : ''} ${G && v === false && it[1] ? 'no' : ''}" data-tf="${i}" data-j="${j}" data-v="0" aria-pressed="${v === false}" ${G ? 'disabled' : ''}>Sai</button></span>
+        ${G ? `<div class="why"><b>${it[1] ? 'Đúng.' : 'Sai.'}</b> ${it[2]}</div>` : ''}</div>`; }).join('')}</div>
+      ${G ? `<p class="muted" style="font-size:14px;margin:6px 0 0">Câu này được ${fmtPt(TF_PTS[G.tf[i].filter(Boolean).length])} điểm.</p>` : ''}</div>`).join('')}
+    <h3 class="ph">${esc(F.parts[2][0])}</h3><p class="muted">${F.parts[2][1]}</p>
+    ${E.sa.map((q, i) => `<div class="hq ${G ? (G.sa[i] ? 'good' : 'bad') : ''}"><div class="ask"><b>Câu ${i + 1}.</b> ${q[0]}</div>
+      <label class="sa">Đáp số: <input inputmode="decimal" data-sa="${i}" value="${esc(S.a.sa[i] ?? '')}" ${G ? 'disabled' : ''} autocomplete="off"></label>
+      ${G ? `<div class="why"><b>Đáp số đúng: ${esc(q[1])}.</b> ${q[2]}</div>` : ''}</div>`).join('')}
+    ${!G && S.start ? `<div class="btns" style="justify-content:center;margin-top:20px"><button class="btn pri" id="go3">Nộp bài và chấm điểm</button></div>` : ''}
+  </div>
+  ${pager(H.exams[k - 1] && [`${base}/${sec}/${k}`, H.exams[k - 1].title], H.exams[k + 1] && [`${base}/${sec}/${k + 2}`, H.exams[k + 1].title])}`;
+  const clock = el.querySelector('#clock'), cnt = el.querySelector('#cnt');
+  const total = E.mc.length + E.tf.length * 4 + E.sa.length;
+  const count = () => Object.keys(S.a.mc).length + Object.values(S.a.tf).reduce((s, o) => s + Object.keys(o).length, 0) + Object.values(S.a.sa).filter(v => String(v).trim() !== '').length;
+  const left = () => Math.max(0, F.minutes * 60 - Math.floor((Date.now() - S.start) / 1000));
+  const tick = () => {
+    if (S.sub) { clock.textContent = 'Đã nộp'; cnt.textContent = ''; return; }
+    const l = S.start ? left() : F.minutes * 60;
+    clock.textContent = `${String(Math.floor(l / 60)).padStart(2, '0')}:${String(l % 60).padStart(2, '0')}`;
+    cnt.textContent = `Đã trả lời ${count()}/${total}`;
+    if (S.start && !l) submit(true);
+  };
+  function submit(auto) {
+    if (!auto && count() < total && !confirm(`Em còn ${total - count()} chỗ chưa trả lời. Vẫn nộp bài?`)) return;
+    S.sub = true; S.score = hyGrade(E, S.a).total; save(); route();
+  }
+  const start = () => { S.start = Date.now(); save(); route(); };
+  el.querySelector('#go')?.addEventListener('click', () => S.start ? submit() : start());
+  el.querySelector('#go2')?.addEventListener('click', start);
+  el.querySelector('#go3')?.addEventListener('click', () => submit());
+  el.querySelector('#again')?.addEventListener('click', () => { if (confirm('Xoá bài làm cũ và làm lại từ đầu?')) { S = { a: { mc: {}, tf: {}, sa: {} }, start: 0, sub: false }; save(); route(); } });
+  const ex = el.querySelector('.exam');
+  ex.addEventListener('click', e => {
+    const b = e.target.closest('button.opt'); if (!b || b.disabled || !S.start || S.sub) return;
+    if (b.dataset.mc !== undefined) {
+      S.a.mc[b.dataset.mc] = +b.dataset.j;
+      b.parentElement.querySelectorAll('.opt').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+    } else {
+      const i = b.dataset.tf; (S.a.tf[i] = S.a.tf[i] || {})[b.dataset.j] = b.dataset.v === '1';
+      b.parentElement.querySelectorAll('.opt').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+    }
+    save(); tick();
+  });
+  ex.addEventListener('input', e => { const i = e.target.dataset.sa; if (i === undefined) return; S.a.sa[i] = e.target.value; save(); tick(); });
+  tick();
+  const iv = setInterval(tick, 1000);
+  cleanup = () => clearInterval(iv);
+}
+
 /* ---------- đề thi ---------- */
 function exams(C, el, id, P, base) {
   if (!id) {
@@ -432,5 +616,6 @@ const HERO = `<svg viewBox="0 0 520 420" role="img" aria-label="Parabol cắt đ
 <text x="300" y="404" fill="#fff" font-size="13">V = πr²h</text>
 </svg>`;
 
+renderNav();
 addEventListener('hashchange', route);
 route();
