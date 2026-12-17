@@ -33,7 +33,7 @@ export async function firebaseBackend(cfg) {
       b.set(F.doc(db, 'meta', 'setup'), { at: Date.now(), by: c.user.uid });
       await b.commit();
     },
-    async createUser({ username, name, pass, role, cls }) {
+    async createUser({ username, name, pass, role, cls, courses }) {
       // dùng một phiên đăng nhập phụ để admin không bị đăng xuất khi tạo tài khoản mới
       const sec = A.initializeApp(cfg, 'tao-' + Date.now());
       try {
@@ -41,7 +41,7 @@ export async function firebaseBackend(cfg) {
         const c = await Au.createUserWithEmailAndPassword(sa, toEmail(username), pass);
         await Au.signOut(sa);
         const old = await F.getDocs(F.query(F.collection(db, 'users'), F.where('username', '==', username)));
-        await F.setDoc(uref(c.user.uid), { username, name, role, cls, disabled: false, createdAt: Date.now() });
+        await F.setDoc(uref(c.user.uid), { username, name, role, cls, courses: courses || [], disabled: false, createdAt: Date.now() });
         // tài khoản cũ cùng tên (đã xoá trong Firebase Console để đặt lại mật khẩu): chuyển tiến độ sang
         for (const d of old.docs) if (d.id !== c.user.uid) {
           const p = await F.getDoc(pref(d.id));
@@ -76,11 +76,11 @@ export function localBackend() {
   const pub = (uid, u) => { const { pass, ...r } = u; return { uid, ...r }; };
   let cb = null;
   const emit = () => { const id = localStorage.getItem(SK), d = load(); cb && cb(id && d.users[id] ? pub(id, d.users[id]) : null); };
-  const make = async (d, { username, name, pass, role, cls }) => {
+  const make = async (d, { username, name, pass, role, cls, courses }) => {
     if (Object.values(d.users).some(u => u.username === username)) throw err('auth/email-already-in-use');
     if (pass.length < 6) throw err('auth/weak-password');
     const uid = 'u' + Math.random().toString(36).slice(2, 10);
-    d.users[uid] = { username, name, role, cls: cls || '', disabled: false, createdAt: Date.now(), pass: await hash(pass) };
+    d.users[uid] = { username, name, role, cls: cls || '', courses: courses || [], disabled: false, createdAt: Date.now(), pass: await hash(pass) };
     return uid;
   };
   return {

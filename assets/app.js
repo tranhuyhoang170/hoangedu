@@ -1,5 +1,5 @@
 import { catalog } from './catalog.js';
-import { AUTH, startAuth, renderLogin, renderAccount, renderAdmin, logout, flush } from './auth.js';
+import { AUTH, startAuth, renderLogin, renderAccount, renderAdmin, logout, flush, canSee } from './auth.js';
 
 const app = document.getElementById('app');
 const cache = {};
@@ -136,15 +136,15 @@ function renderSide(slug, section) {
     h += secs(C).map(([k, n, ic]) => item(`#/${slug}${k ? '/' + k : ''}`, k ? ic || 'book' : 'home', esc(n), k === (section || ''))).join('');
   }
   h += `<div class="sbh">Môn học</div>`;
-  h += catalog.subjects.map(s => {
+  h += catalog.subjects.filter(s => s.courses.some(c => canSee(c.slug))).map(s => {
     const open = f && f.s.id === s.id;
     return `<details class="sbs" ${open ? 'open' : ''}><summary><span class="dot" style="background:${s.color}">${esc(s.name[0])}</span><span>${esc(s.name)}</span></summary>
-      ${s.courses.map(c => c.ready ? `<a href="#/${c.slug}" class="sub ${c.slug === slug ? 'on' : ''}">${esc(c.grade)}<small>${esc(c.title)}</small></a>` : `<span class="sub off">${esc(c.grade)}<small>Sắp có</small></span>`).join('')}</details>`;
+      ${s.courses.filter(c => canSee(c.slug)).map(c => c.ready ? `<a href="#/${c.slug}" class="sub ${c.slug === slug ? 'on' : ''}">${esc(c.grade)}<small>${esc(c.title)}</small></a>` : `<span class="sub off">${esc(c.grade)}<small>Sắp có</small></span>`).join('')}</details>`;
   }).join('');
   nav.innerHTML = h;
   // thẻ "Học tiếp" ở cuối menu
   const last = store.get('last', null), foot = document.getElementById('sbfoot');
-  const L = last && cache[last.slug];
+  const L = last && canSee(last.slug) && cache[last.slug];
   foot.innerHTML = (L ? (() => { const st = courseStats(L); return `<div class="sbcard"><small class="muted">Đang học</small><b>${esc(L.title)}</b><div class="bar"><i style="width:${st.pct}%"></i></div><small class="muted">${st.pct}% hoàn thành</small><a class="btn pri sm" href="${last.hash}">Học tiếp</a></div>`; })() : '') +
     `<div class="sbcard help"><b>Cần giúp đỡ?</b><small class="muted">Làm bài ra giấy trước, rồi mới mở lời giải. Thấy lỗi sai, hãy báo thầy cô.</small></div>`;
 }
@@ -167,9 +167,9 @@ function initShell() {
   const q = document.getElementById('q'), res = document.getElementById('sres');
   let idx = null;
   const build = async () => {
-    if (idx) return idx;
+    if (idx && idx.uid === (AUTH.user?.uid || '')) return idx;
     const out = [];
-    for (const s of catalog.subjects) for (const c of s.courses) if (c.ready) {
+    for (const s of catalog.subjects) for (const c of s.courses) if (c.ready && canSee(c.slug)) {
       const C = await loadCourse(c.slug), tag = `${s.short || s.name} ${c.grade.replace('Lớp ', '')}`;
       out.push([C.title, `#/${c.slug}`, tag, 'Khoá học']);
       (C.chapters || []).forEach(x => out.push([x.title, `#/${c.slug}/ly-thuyet/${x.id}`, tag, 'Lý thuyết']));
@@ -177,7 +177,7 @@ function initShell() {
       if (C.hy) C.hy.exams.forEach((x, k) => out.push([x.title, `#/${c.slug}/${secs(C).find(z => z[0] === 'de-hung-yen' || z[0] === 'de-trac-nghiem')?.[0] || 'de-hung-yen'}/${k + 1}`, tag, 'Đề tự chấm']));
       (C.exams || []).forEach((x, k) => out.push([x.title, `#/${c.slug}/de-thi/${k + 1}`, tag, 'Đề thi']));
     }
-    return idx = out;
+    out.uid = AUTH.user?.uid || ''; return idx = out;
   };
   const norm = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\\[a-z]+/g, ' ').replace(/[^a-z0-9]+/g, '');
   const show = async () => {
@@ -209,6 +209,7 @@ async function route() {
     else {
       const found = findCourse(slug);
       if (!found || !found.c.ready) { renderMissing(found); }
+      else if (!canSee(slug)) { renderNoAccess(found); }
       else {
         const C = await loadCourse(slug);
         store.set('last', { slug, hash: location.hash });
@@ -231,15 +232,18 @@ async function renderHome() {
   const nm = AUTH.user ? (AUTH.user.name || AUTH.user.username).trim().split(/\s+/).pop() : '';
   setTop(nm ? `Chào ${nm}!` : 'Bảng học tập', 'Ôn thi vào lớp 10 Hưng Yên và học lớp 10, miễn phí cho mọi học sinh');
   const fresh = !store.get('last', null) && !store.get('hideSteps', false);
-  const ready = catalog.subjects.flatMap(s => s.courses.filter(c => c.ready).map(c => ({ s, c })));
-  const last = store.get('last', null), lf = last && findCourse(last.slug);
+  const ready = catalog.subjects.flatMap(s => s.courses.filter(c => c.ready && canSee(c.slug)).map(c => ({ s, c })));
+  const last = store.get('last', null), lf = last && canSee(last.slug) && findCourse(last.slug);
+  const heroBtns = [['toan-9', 'de-hung-yen', 'Thi thử Toán'], ['van-9', 'de-thi', 'Đề Văn'], ['anh-9', 'de-trac-nghiem', 'Đề Tiếng Anh']].filter(b => canSee(b[0]));
   app.innerHTML = `<div class="pad dash">
   <div class="dmain">
     <section class="hero2">
-      <div><span class="kick">Kỳ thi vào lớp 10 · Hưng Yên</span>
+      ${heroBtns.length ? `<div><span class="kick">Kỳ thi vào lớp 10 · Hưng Yên</span>
       <h2>Ôn đúng đề, chấm điểm ngay</h2>
       <p>Toán trắc nghiệm 90 phút và Tiếng Anh 60 phút có phòng thi tự chấm. Ngữ văn 120 phút có bài mẫu và hướng dẫn chấm.</p>
-      <div class="btns"><a class="btn pri" href="#/toan-9/de-hung-yen">Thi thử Toán</a><a class="btn light" href="#/van-9/de-thi">Đề Văn</a><a class="btn light" href="#/anh-9/de-trac-nghiem">Đề Tiếng Anh</a></div></div>
+      <div class="btns">${heroBtns.map((b, i) => `<a class="btn ${i ? 'light' : 'pri'}" href="#/${b[0]}/${b[1]}">${b[2]}</a>`).join('')}</div></div>`
+      : `<div><span class="kick">${ready.length} khoá đang mở cho em</span><h2>Học từng chủ đề, kiểm tra ngay</h2><p>Lý thuyết có hình minh hoạ, câu hỏi trắc nghiệm và đề kiểm tra có đáp án.</p>
+      ${ready[0] ? `<div class="btns"><a class="btn pri" href="#/${ready[0].c.slug}">Vào học ${esc(ready[0].s.name)} ${esc(ready[0].c.grade.replace('Lớp ', ''))}</a></div>` : ''}</div>`}
       <div class="heroart" aria-hidden="true">${HERO}</div>
     </section>
     ${fresh ? `<section class="steps3" aria-label="Bắt đầu trong 3 bước"><div class="sech" style="margin:0"><h3>Mới vào? Bắt đầu trong 3 bước</h3><button class="linkb" id="hideSteps">Ẩn hướng dẫn</button></div>
@@ -249,9 +253,10 @@ async function renderHome() {
         <li><b>Thi thử</b><span>Làm đề bấm giờ, nộp bài là có điểm và lời giải từng câu.</span></li>
       </ol></section>` : ''}
     <div class="sech"><h3>Khoá học đang mở</h3><span class="muted">${ready.length} khoá</span></div>
+    ${ready.length ? '' : '<div class="panel"><p style="margin:0">Tài khoản của em chưa được mở khoá học nào. Em hãy nhắn thầy cô quản lý.</p></div>'}
     <div class="ccards">${ready.map(({ s, c }) => `<a class="ccard" href="#/${c.slug}"><span class="cic" style="background:${s.color}1a;color:${s.color}">${esc(s.short || s.name)}</span><span class="cb"><b>${esc(s.name)} · ${esc(c.grade)}</b><small>${esc(c.title)}</small><em data-slug="${c.slug}"></em></span></a>`).join('')}</div>
     <div class="sech"><h3>Tất cả môn học</h3></div>
-    <div class="cats">${catalog.subjects.map(s => { const n = s.courses.filter(c => c.ready).length; return `<div class="cat"><span class="cic" style="background:${s.color}1a;color:${s.color}">${esc(s.name[0])}</span><span><b>${esc(s.name)}</b><small>${n ? n + ' khoá đang mở' : 'Đang soạn'}</small></span></div>`; }).join('')}</div>
+    <div class="cats">${catalog.subjects.filter(s => s.courses.some(c => canSee(c.slug))).map(s => { const n = s.courses.filter(c => c.ready && canSee(c.slug)).length; return `<div class="cat"><span class="cic" style="background:${s.color}1a;color:${s.color}">${esc(s.name[0])}</span><span><b>${esc(s.name)}</b><small>${n ? n + ' khoá đang mở' : 'Đang soạn'}</small></span></div>`; }).join('')}</div>
     <div class="sech"><h3>Học thế nào cho hiệu quả?</h3></div>
     <div class="rows">
       <div class="rowi">${si('book', 22)}<span><b>Hiểu bằng hình</b><small>Mỗi chủ đề có hình minh hoạ, công thức cần nhớ và lỗi hay gặp.</small></span></div>
@@ -287,6 +292,10 @@ async function renderHome() {
     <div class="mods">${rows.map(r => `<a href="#/${r.c.slug}"><span class="st ${r.st.pct >= 100 ? 'ok' : r.st.pct ? 'half' : ''}"></span><span>${esc(r.s.short || r.s.name)} ${esc(r.c.grade.replace('Lớp ', ''))}</span><small>${r.st.pct}%</small></a>`).join('')}</div>`;
 }
 
+function renderNoAccess(found) {
+  setTop(found.s.name + ' · ' + found.c.grade, 'Khoá này chưa được mở cho tài khoản của em');
+  app.innerHTML = `<div class="pad"><div class="panel"><p>Thầy cô chưa mở khoá <b>${esc(found.s.name)} ${esc(found.c.grade)}</b> cho em. Nếu em cần học khoá này, hãy nhắn thầy cô quản lý.</p><a class="btn pri" href="#/">Về các khoá của em</a></div></div>`;
+}
 function renderMissing(found) {
   setTop(found ? found.s.name + ' · ' + found.c.grade : 'Không tìm thấy trang', found ? 'Đang được soạn' : '');
   app.innerHTML = `<div class="pad"><div class="panel"><p class="muted">Các em quay lại sau nhé. Trong lúc chờ, hãy ôn Toán 9.</p><a class="btn pri" href="#/toan-9">Học Toán 9</a></div></div>`;

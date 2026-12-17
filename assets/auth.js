@@ -1,11 +1,48 @@
 /* Đăng nhập, phân quyền, đồng bộ tiến độ và bảng quản lý của admin. */
 import { firebaseConfig } from './firebase-config.js';
 import { firebaseBackend, localBackend } from './auth-backend.js';
+import { catalog } from './catalog.js';
 
 export const AUTH = { on: false, user: null, be: null, ready: false };
 let X;                 // các hàm dùng chung từ app.js
 let doc = null;        // bản tiến độ đang dùng: { data, log, logins, updatedAt }
 let timer = null, dirty = false;
+
+/* ---------- quyền học theo lớp / khoá ---------- */
+const GRADES = [9, 10, 11, 12];
+const allSlugs = () => catalog.subjects.flatMap(s => s.courses.map(c => c.slug));
+// Admin xem mọi khoá. Tài khoản cũ chưa có danh sách khoá thì được học tất cả.
+export const canSee = (slug, u = AUTH.user) => !AUTH.on || !u || u.role === 'admin' || !Array.isArray(u.courses) || u.courses.includes(slug);
+const allowedOf = u => !u || u.role === 'admin' || !Array.isArray(u.courses) ? allSlugs() : u.courses;
+function accessLabel(u) {
+  if (u.role === 'admin') return 'Tất cả khoá';
+  const A = allowedOf(u);
+  if (!A.length) return 'Chưa được mở khoá nào';
+  const parts = [];
+  for (const k of GRADES) {
+    const g = catalog.subjects.map(s => s.courses.find(c => c.grade === 'Lớp ' + k)).filter(Boolean);
+    const on = g.filter(c => A.includes(c.slug));
+    if (!on.length) continue;
+    parts.push(on.length === g.length ? 'Lớp ' + k : on.map(c => catalog.subjects.find(s => s.courses.includes(c)).short + ' ' + k).join(', '));
+  }
+  return parts.join(' · ');
+}
+function coursePicker(sel) {
+  const { esc } = X;
+  return `<fieldset class="picker"><legend>Được học lớp nào, khoá nào</legend><p class="muted small">Tích “Cả lớp” để mở mọi môn của lớp đó, kể cả môn sắp có. Học sinh chỉ thấy các khoá được tích.</p>
+    <div class="pgrid">${GRADES.map(k => {
+      const cs = catalog.subjects.map(s => ({ s, c: s.courses.find(c => c.grade === 'Lớp ' + k) })).filter(x => x.c);
+      const all = cs.every(x => sel.includes(x.c.slug));
+      return `<div class="pcol"><label class="pg"><input type="checkbox" data-grade="${k}" ${all ? 'checked' : ''}> <b>Cả lớp ${k}</b></label>
+        ${cs.map(({ s, c }) => `<label class="pc"><input type="checkbox" data-slug="${c.slug}" data-g="${k}" ${sel.includes(c.slug) ? 'checked' : ''}> ${esc(s.name)}${c.ready ? '' : ' <small>sắp có</small>'}</label>`).join('')}</div>`;
+    }).join('')}</div></fieldset>`;
+}
+function wirePicker(root) {
+  const sync = k => { const L = [...root.querySelectorAll(`[data-g="${k}"]`)]; const g = root.querySelector(`[data-grade="${k}"]`); g.checked = L.every(i => i.checked); g.indeterminate = !g.checked && L.some(i => i.checked); };
+  root.querySelectorAll('[data-grade]').forEach(g => { g.addEventListener('change', () => { root.querySelectorAll(`[data-g="${g.dataset.grade}"]`).forEach(i => { i.checked = g.checked; }); }); sync(g.dataset.grade); });
+  root.querySelectorAll('[data-slug]').forEach(i => i.addEventListener('change', () => sync(i.dataset.g)));
+}
+const picked = root => [...root.querySelectorAll('[data-slug]:checked')].map(i => i.dataset.slug);
 
 /* ---------- thiết bị đang đăng nhập ---------- */
 function deviceId() {
@@ -32,8 +69,9 @@ export async function startAuth(ctx) {
   X = ctx;
   let be = null;
   try {
-    if (firebaseConfig) be = await firebaseBackend(firebaseConfig);
-    else if (localStorage.getItem('hdh-demo-auth') === '1') be = localBackend();
+    // chế độ thử (chỉ bật tay trên máy kiểm thử) được ưu tiên để không đụng dữ liệu thật
+    if (localStorage.getItem('hdh-demo-auth') === '1') be = localBackend();
+    else if (firebaseConfig) be = await firebaseBackend(firebaseConfig);
   } catch (e) { console.error(e); }
   if (!be) { AUTH.ready = true; return; }
   AUTH.on = true; AUTH.be = be;
@@ -78,6 +116,17 @@ async function pull(u) {
   doc.logins = doc.logins.slice(0, 50);
   AUTH.be.touch(u.uid, { lastSeen: info.t, lastDevice: `${info.dev} · ${info.os} · ${info.br}` }).catch(() => {});
   dirty = true; await flush();
+  askLocation();
+}
+/* Vị trí gần đúng khi đăng nhập: trình duyệt hỏi học sinh trước, em có thể từ chối.
+   Làm tròn 2 chữ số thập phân (khoảng 1 km) để không lộ địa chỉ chính xác. */
+function askLocation() {
+  const rec = doc?.logins?.[0];
+  if (!rec || rec.geo || !navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(p => {
+    rec.geo = { lat: Math.round(p.coords.latitude * 100) / 100, lng: Math.round(p.coords.longitude * 100) / 100, acc: Math.max(1000, Math.round(p.coords.accuracy)) };
+    dirty = true; flush();
+  }, e => { rec.geo = e.code === 1 ? 'denied' : 'none'; dirty = true; flush(); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 });
 }
 function onStore(k, v, oldRaw) {
   if (!AUTH.user || !doc) return;
@@ -157,7 +206,8 @@ export async function renderLogin() {
       <p class="err" id="er" role="alert"></p>
       <button class="btn pri big" id="sb2">${setup ? 'Tạo tài khoản và vào trang' : 'Đăng nhập'}</button>
     </form>
-    ${setup ? '' : `<p class="muted small">Quên mật khẩu hoặc chưa có tài khoản? Em hãy nhắn thầy cô quản lý để được cấp lại.</p>`}
+    ${setup ? '' : `<p class="muted small">Quên mật khẩu hoặc chưa có tài khoản? Em hãy nhắn thầy cô quản lý để được cấp lại.</p>
+    <p class="muted small">Sau khi đăng nhập, trình duyệt sẽ hỏi quyền vị trí. Nếu em cho phép, thầy cô thấy nơi em đăng nhập ở mức gần đúng (khoảng 1 km). Em có thể chọn không cho phép.</p>`}
     ${AUTH.be.kind === 'local' ? '<p class="muted small">Đang ở chế độ thử: tài khoản chỉ lưu trên trình duyệt này.</p>' : ''}
   </div></div>`;
   wireEyes(app);
@@ -201,7 +251,8 @@ export function renderAccount() {
         <li><span>Họ và tên</span><b>${esc(u.name || u.username)}</b></li>
         <li><span>Tên đăng nhập</span><b>${esc(u.username)}</b></li>
         ${u.cls ? `<li><span>Lớp</span><b>${esc(u.cls)}</b></li>` : ''}
-        <li><span>Vai trò</span><b>${u.role === 'admin' ? 'Quản lý' : 'Học sinh'}</b></li></ul>
+        <li><span>Vai trò</span><b>${u.role === 'admin' ? 'Quản lý' : 'Học sinh'}</b></li>
+        <li><span>Được học</span><b>${esc(accessLabel(u))}</b></li></ul>
         <button class="btn" id="lo" style="margin-top:14px">Đăng xuất</button></div>
       <div class="panel"><h3>Đổi mật khẩu</h3>
         <form id="cp" class="form" novalidate>
@@ -233,7 +284,9 @@ function loginList(L, n = 10) {
   return `<p class="muted" style="margin:0 0 8px">${L.length} lần trên ${devs} máy khác nhau</p><ul class="logins">${L.slice(0, n).map(l => `<li>
     <span class="dico">${l.dev === 'Điện thoại' ? '📱' : l.dev === 'Máy tính bảng' ? '📲' : '💻'}</span>
     <span><b>${esc(l.dev)} · ${esc(l.os)}</b><small>${esc(l.br)} · màn ${esc(l.scr)}${l.tz ? ' · ' + esc((/^Asia\/(Ho_Chi_Minh|Saigon|Bangkok)$/.test(l.tz) ? 'múi giờ Việt Nam' : l.tz)) : ''} · máy #${esc(l.id.slice(0, 4))}</small></span>
-    <time title="${when(l.t)}">${ago(l.t)}</time></li>`).join('')}</ul>`;
+    <time title="${when(l.t)}">${ago(l.t)}</time>
+    <span class="geo">${l.geo && l.geo.lat != null ? `<a href="https://www.google.com/maps/search/?api=1&query=${l.geo.lat},${l.geo.lng}" target="_blank" rel="noopener">📍 Xem trên Google Maps</a> <small>gần đúng ±${Math.round(l.geo.acc / 1000)} km</small>` : `<small class="muted">${l.geo === 'denied' ? 'Không chia sẻ vị trí' : l.geo === 'none' ? 'Không lấy được vị trí' : 'Chưa có vị trí'}</small>`}</span></li>`).join('')}</ul>
+    ${L.some(l => l.geo && l.geo.lat != null) ? `<a class="btn sm" style="margin-top:8px" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/${L.filter(l => l.geo && l.geo.lat != null).slice(0, 10).map(l => l.geo.lat + ',' + l.geo.lng).join('/')}">Xem các nơi đăng nhập trên bản đồ</a>` : ''}`;
 }
 
 /* ---------- bảng quản lý (admin) ---------- */
@@ -243,8 +296,8 @@ async function loadAll() {
   for (const s of catalog.subjects) for (const c of s.courses) if (c.ready) { try { out.push({ s, c, C: await loadCourse(c.slug) }); } catch {} }
   return out;
 }
-function summary(courses, P) {
-  const S = rowStore(P?.data), per = courses.map(o => ({ ...o, st: X.courseStats(o.C, S) }));
+function summary(courses, P, u) {
+  const S = rowStore(P?.data), per = courses.filter(o => canSee(o.c.slug, u)).map(o => ({ ...o, st: X.courseStats(o.C, S) }));
   const hys = P?.log ? P.log.filter(e => e.e === 'hy') : [];
   const scores = per.flatMap(o => o.C.hy ? o.C.hy.exams.map((_, k) => S.get(`hy:${o.c.slug}:${k}`, {})).filter(x => x.sub).map(x => x.score || 0) : []);
   return { per, sub: scores.length, best: scores.length ? Math.max(...scores) : null, avg: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null, hys,
@@ -260,7 +313,7 @@ export async function renderAdmin(id) {
   await flush();
   const [users, courses] = await Promise.all([AUTH.be.listUsers(), loadAll()]);
   const progs = await Promise.all(users.map(u => AUTH.be.getProgress(u.uid).catch(() => null)));
-  const rows = users.map((u, i) => ({ u, P: progs[i], m: summary(courses, progs[i]) }))
+  const rows = users.map((u, i) => ({ u, P: progs[i], m: summary(courses, progs[i], u) }))
     .sort((a, b) => (a.u.role === 'admin') - (b.u.role === 'admin') || (b.u.lastSeen || 0) - (a.u.lastSeen || 0));
   const studs = rows.filter(r => r.u.role !== 'admin');
   const week = Date.now() - 7 * 86400000;
@@ -288,8 +341,8 @@ export async function renderAdmin(id) {
     const L = rows.filter(r => (!q || cleanName((r.u.name || '') + ' ' + r.u.username).includes(q)) && (!c || r.u.cls === c));
     ut.innerHTML = L.length ? `<div class="uh"><span>Học sinh</span><span>Tiến độ các khoá</span><span>Thi thử</span><span>Lần cuối vào</span></div>` + L.map(({ u, m }) => `
       <a class="ur ${u.disabled ? 'off' : ''}" href="#/quan-ly/${u.uid}">
-        <span class="who"><span class="av sm">${esc((u.name || u.username)[0].toUpperCase())}</span><span><b>${esc(u.name || u.username)}</b><small>@${esc(u.username)}${u.cls ? ' · ' + esc(u.cls) : ''}${u.role === 'admin' ? ' · Quản lý' : ''}${u.disabled ? ' · Đang khoá' : ''}</small></span></span>
-        <span class="minis">${m.per.map(o => `<span title="${esc(o.C.title)}: ${o.st.pct}%"><i>${esc((o.s.short || o.s.name))} ${esc(o.c.grade.replace('Lớp ', ''))}</i><span class="bar"><i style="width:${o.st.pct}%"></i></span><em>${o.st.pct}%</em></span>`).join('')}</span>
+        <span class="who"><span class="av sm">${esc((u.name || u.username)[0].toUpperCase())}</span><span><b>${esc(u.name || u.username)}</b><small>@${esc(u.username)}${u.cls ? ' · ' + esc(u.cls) : ''}${u.role === 'admin' ? ' · Quản lý' : ''}${u.disabled ? ' · Đang khoá' : ''}</small><small class="acc">Học: ${esc(accessLabel(u))}</small></span></span>
+        <span class="minis">${m.per.length ? '' : '<small class="muted">Chưa được mở khoá nào</small>'}${m.per.map(o => `<span title="${esc(o.C.title)}: ${o.st.pct}%"><i>${esc((o.s.short || o.s.name))} ${esc(o.c.grade.replace('Lớp ', ''))}</i><span class="bar"><i style="width:${o.st.pct}%"></i></span><em>${o.st.pct}%</em></span>`).join('')}</span>
         <span class="sc">${m.sub ? `<b>${X.fmtPt(m.best)}</b><small>cao nhất · ${m.sub} đề</small>` : '<small class="muted">Chưa thi</small>'}</span>
         <span class="seen"><b>${ago(u.lastSeen)}</b><small>${esc(u.lastDevice || '')}</small></span>
       </a>`).join('') : '<p class="muted" style="padding:16px">Chưa có tài khoản nào khớp.</p>';
@@ -309,6 +362,7 @@ function newUserForm(box, classes) {
       <label class="fld"><span>Mật khẩu</span><span class="pw"><input id="n3" autocomplete="new-password" required minlength="6"><button type="button" class="btn sm" id="gp">Tạo ngẫu nhiên</button></span><small>Ít nhất 6 ký tự.</small></label>
       <label class="fld"><span>Lớp (không bắt buộc)</span><input id="n4" list="cl" placeholder="VD: 9A"><datalist id="cl">${classes.map(c => `<option>${esc(c)}</option>`).join('')}</datalist></label>
       <label class="fld"><span>Vai trò</span><select id="n5"><option value="member">Học sinh</option><option value="admin">Quản lý (toàn quyền)</option></select></label>
+      <div class="full" id="pk">${coursePicker(catalog.subjects.map(s => s.courses[0].slug))}</div>
       <div class="fld act"><p class="err" id="ne" role="alert"></p><span><button class="btn pri" id="nb">Tạo tài khoản</button> <button type="button" class="btn" id="nx">Đóng</button></span></div>
     </form><div id="made"></div>`;
   const $ = s => box.querySelector(s), n1 = $('#n1'), n2 = $('#n2'), n3 = $('#n3');
@@ -317,6 +371,8 @@ function newUserForm(box, classes) {
   n1.addEventListener('input', () => { if (!touched) { const p = cleanName(n1.value).split(/\s+/).filter(Boolean); n2.value = p.length ? (p.at(-1) + (p.length > 1 ? '.' + p.slice(0, -1).map(x => x[0]).join('') : '')).replace(/[^a-z0-9._-]/g, '') : ''; } $('#ne').textContent = ''; });
   n2.addEventListener('input', () => { touched = true; $('#ne').textContent = ''; });
   $('#gp').addEventListener('click', () => { n3.value = genPass(); });
+  wirePicker($('#pk'));
+  $('#n5').addEventListener('change', () => { $('#pk').hidden = $('#n5').value === 'admin'; });
   $('#nx').addEventListener('click', () => { box.hidden = true; });
   n1.focus();
   $('#nf').addEventListener('submit', async e => {
@@ -324,11 +380,13 @@ function newUserForm(box, classes) {
     const u = cleanName(n2.value), p = n3.value, er = $('#ne'), b = $('#nb');
     if (!okName(u)) { er.textContent = 'Tên đăng nhập 3–30 ký tự, viết liền không dấu (chữ, số, . _ -).'; n2.focus(); return; }
     if (p.length < 6) { er.textContent = 'Mật khẩu cần ít nhất 6 ký tự.'; n3.focus(); return; }
+    const role = $('#n5').value, courses = role === 'admin' ? [] : picked($('#pk'));
+    if (role !== 'admin' && !courses.length) { er.textContent = 'Chọn ít nhất một khoá cho học sinh này.'; return; }
     busy(b, true, 'Đang tạo…');
     try {
-      await AUTH.be.createUser({ username: u, name: n1.value.trim() || u, pass: p, role: $('#n5').value, cls: $('#n4').value.trim() });
+      await AUTH.be.createUser({ username: u, name: n1.value.trim() || u, pass: p, role, cls: $('#n4').value.trim(), courses });
       $('#made').innerHTML = `<div class="made"><b>Đã tạo tài khoản cho ${esc(n1.value.trim() || u)}</b>
-        <pre id="cred">Trang học: ${esc(location.origin + location.pathname)}\nTên đăng nhập: ${esc(u)}\nMật khẩu: ${esc(p)}</pre>
+        <pre id="cred">Trang học: ${esc(location.origin + location.pathname)}\nTên đăng nhập: ${esc(u)}\nMật khẩu: ${esc(p)}${role === 'admin' ? '' : '\nĐược học: ' + esc(accessLabel({ role, courses }))}</pre>
         <span><button class="btn sm pri" id="cpy">Sao chép để gửi cho học sinh</button> <button class="btn sm" id="more">Tạo thêm</button> <button class="btn sm" id="done">Xong, tải lại danh sách</button></span></div>`;
       $('#nf').hidden = true;
       $('#cpy').addEventListener('click', async ev => { try { await navigator.clipboard.writeText($('#cred').textContent); ev.target.textContent = 'Đã sao chép'; } catch { ev.target.textContent = 'Hãy bôi đen và sao chép'; } });
@@ -356,7 +414,7 @@ async function renderStudent(uid) {
   app.innerHTML = '<div class="pad body"><p class="muted">Đang tải…</p></div>';
   const [u, P, courses] = await Promise.all([AUTH.be.getUser(uid), AUTH.be.getProgress(uid).catch(() => null), loadAll()]);
   if (!u) { setTop('Không tìm thấy tài khoản'); app.innerHTML = '<div class="pad"><a class="btn" href="#/quan-ly">Về danh sách</a></div>'; return; }
-  const m = summary(courses, P), S = rowStore(P?.data), byS = Object.fromEntries(courses.map(o => [o.c.slug, o]));
+  const m = summary(courses, P, u), S = rowStore(P?.data), byS = Object.fromEntries(courses.map(o => [o.c.slug, o]));
   setTop(u.name || u.username, `@${u.username}${u.cls ? ' · Lớp ' + u.cls : ''} · ${u.role === 'admin' ? 'Quản lý' : 'Học sinh'}${u.disabled ? ' · Đang khoá' : ''}`, `<a href="#/">Trang chủ</a> › <a href="#/quan-ly">Quản lý học sinh</a>`);
   document.title = `${u.name || u.username} · Quản lý · HoangEdu`;
   const started = m.per.filter(o => o.st.done > 0);
@@ -392,6 +450,7 @@ async function renderStudent(uid) {
         <label class="fld"><span>Họ và tên</span><input id="e1" value="${esc(u.name || '')}"></label>
         <label class="fld"><span>Lớp</span><input id="e2" value="${esc(u.cls || '')}"></label>
         <label class="fld"><span>Vai trò</span><select id="e3" ${me ? 'disabled' : ''}><option value="member" ${u.role !== 'admin' ? 'selected' : ''}>Học sinh</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Quản lý (toàn quyền)</option></select></label>
+        <div id="epk" ${u.role === 'admin' ? 'hidden' : ''}>${coursePicker(allowedOf(u))}</div>
         <p class="err" id="ee" role="alert"></p>
         <button class="btn pri" id="eb">Lưu thay đổi</button>
       </form>
@@ -400,11 +459,15 @@ async function renderStudent(uid) {
       <details class="help"><summary>Học sinh quên mật khẩu?</summary><p class="small">Học sinh tự đổi mật khẩu trong mục Tài khoản khi còn nhớ mật khẩu cũ. Nếu đã quên: vào Firebase Console › Authentication, xoá tài khoản <b>${esc(u.username)}</b>, rồi quay lại đây tạo lại đúng tên đăng nhập đó với mật khẩu mới. Tiến độ học cũ được chuyển sang tự động.</p></details>
     </div>
   </aside></div></div>`;
-  const ee = app.querySelector('#ee');
+  const ee = app.querySelector('#ee'), epk = app.querySelector('#epk');
+  wirePicker(epk);
+  app.querySelector('#e3').addEventListener('change', ev => { epk.hidden = ev.target.value === 'admin'; });
   app.querySelector('#ef').addEventListener('submit', async e => {
-    e.preventDefault(); const b = app.querySelector('#eb'); busy(b, true, 'Đang lưu…');
+    e.preventDefault(); const b = app.querySelector('#eb');
     const patch = { name: app.querySelector('#e1').value.trim(), cls: app.querySelector('#e2').value.trim() };
     if (!me) patch.role = app.querySelector('#e3').value;
+    if (patch.role === 'member' || (!me && u.role !== 'admin' && !patch.role)) { patch.courses = picked(epk); if (!patch.courses.length) { ee.className = 'err'; ee.textContent = 'Chọn ít nhất một khoá.'; return; } }
+    busy(b, true, 'Đang lưu…');
     try { await AUTH.be.setUser(uid, patch); ee.className = 'ok'; ee.textContent = 'Đã lưu.'; setTimeout(() => X.route(), 600); }
     catch (x) { ee.className = 'err'; ee.textContent = msg(x); busy(b, false, 'Lưu thay đổi'); }
   });

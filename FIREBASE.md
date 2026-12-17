@@ -13,7 +13,8 @@ Sau đó mở trang ngay: màn hình **Tạo tài khoản quản lý** hiện ra
 
 ## Dùng hằng ngày
 - Admin vào **Quản lý học sinh › + Tạo tài khoản**: nhập họ tên, tên đăng nhập, mật khẩu (có nút tạo ngẫu nhiên), lớp. Bấm sao chép để gửi cho học sinh.
-- Bấm vào một học sinh để xem tiến độ từng khoá, điểm thi thử, nhật ký học và các máy đã đăng nhập (loại máy, hệ điều hành, trình duyệt, giờ).
+- Khi tạo hoặc sửa tài khoản, tích các khoá học sinh được học (ô "Cả lớp 9" chọn nhanh cả lớp). Học sinh chỉ thấy và vào được khoá được tích.
+- Bấm vào một học sinh để xem tiến độ từng khoá, điểm thi thử, nhật ký học và các máy đã đăng nhập (loại máy, hệ điều hành, trình duyệt, giờ, vị trí gần đúng trên Google Maps nếu học sinh cho phép).
 - Khoá / mở khoá tài khoản ở trang chi tiết.
 - Học sinh quên mật khẩu: xoá tài khoản đó trong Firebase Console › Authentication › Users, rồi tạo lại đúng tên đăng nhập trên trang. Tiến độ cũ tự chuyển sang.
 
