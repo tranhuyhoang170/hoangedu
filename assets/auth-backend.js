@@ -24,6 +24,10 @@ export async function firebaseBackend(cfg) {
       });
     },
     async needsSetup() { const s = await F.getDoc(F.doc(db, 'meta', 'setup')); return !s.exists(); },
+    async ownerId() { const s = await F.getDoc(F.doc(db, 'meta', 'setup')); return s.exists() ? s.data().by : null; },
+    /* đếm lượt vào trang: stats/{YYYY-MM-DD} = { v: lượt mở trang, d: số máy khác nhau trong ngày } */
+    hit: (day, newDevice) => F.setDoc(F.doc(db, 'stats', day), { v: F.increment(1), d: F.increment(newDevice ? 1 : 0) }, { merge: true }),
+    async listStats(fromDay) { const r = await F.getDocs(F.query(F.collection(db, 'stats'), F.where(F.documentId(), '>=', fromDay))); return Object.fromEntries(r.docs.map(d => [d.id, d.data()])); },
     login: (u, p) => Au.signInWithEmailAndPassword(auth, toEmail(u), p),
     logout: () => Au.signOut(auth),
     async setupAdmin(username, name, pass) {
@@ -107,6 +111,9 @@ export function localBackend() {
     kind: 'local',
     onUser(f) { cb = f; setTimeout(emit); return () => { cb = null; }; },
     async needsSetup() { return !load().setup; },
+    async ownerId() { return load().owner || null; },
+    async hit(day, newDevice) { const d = load(); d.stats = d.stats || {}; const x = d.stats[day] = d.stats[day] || { v: 0, d: 0 }; x.v++; if (newDevice) x.d++; save(d); },
+    async listStats(fromDay) { return Object.fromEntries(Object.entries(load().stats || {}).filter(([k]) => k >= fromDay)); },
     async login(username, pass) {
       const d = load(), h = await hash(pass);
       const e = Object.entries(d.users).find(([, u]) => u.username === username && u.pass === h);
@@ -116,7 +123,7 @@ export function localBackend() {
     async logout() { localStorage.removeItem(SK); emit(); },
     async setupAdmin(username, name, pass) {
       const d = load(); if (d.setup) throw err('permission-denied');
-      const uid = await make(d, { username, name, pass, role: 'admin' }); d.setup = true; save(d);
+      const uid = await make(d, { username, name, pass, role: 'admin' }); d.setup = true; d.owner = uid; save(d);
       localStorage.setItem(SK, uid); emit();
     },
     async createUser(o) { const d = load(); const uid = await make(d, o); (d.secrets = d.secrets || {})[uid] = o.pass; save(d); return uid; },

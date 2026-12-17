@@ -7,11 +7,14 @@ service cloud.firestore {
     function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function active() { return hasProfile() && me().disabled != true; }
     function isAdmin() { return active() && me().role == 'admin'; }
+    // Admin chủ: người tạo trang (meta/setup.by). Chỉ người này xem mật khẩu và quản lý các admin khác.
+    function isOwner() { return isAdmin() && get(/databases/$(database)/documents/meta/setup).data.by == request.auth.uid; }
 
     // Đánh dấu trang đã có admin đầu tiên. Chỉ tạo được một lần.
     match /meta/setup {
       allow read: if true;
       allow create: if signedIn()
+        && request.resource.data.by == request.auth.uid
         && !exists(/databases/$(database)/documents/meta/setup)
         && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
@@ -19,14 +22,20 @@ service cloud.firestore {
     // Hồ sơ tài khoản: admin quản lý; học sinh chỉ đọc hồ sơ của mình và cập nhật lần vào gần nhất.
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow create: if isAdmin()
+      // admin phụ chỉ tạo được học sinh; tạo admin phải là admin chủ
+      allow create: if isOwner()
+        || (isAdmin() && request.resource.data.role != 'admin')
         || (signedIn() && request.auth.uid == uid && request.resource.data.role == 'admin'
             && !exists(/databases/$(database)/documents/meta/setup)
             && existsAfter(/databases/$(database)/documents/meta/setup));
-      allow update: if isAdmin()
+      // admin phụ chỉ sửa tài khoản học sinh và không nâng ai lên admin
+      allow update: if isOwner()
+        || (isAdmin() && resource.data.role != 'admin' && request.resource.data.role != 'admin')
+        || (isAdmin() && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'cls', 'lastSeen', 'lastDevice']))
         || (active() && request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen', 'lastDevice']));
-      allow delete: if isAdmin();
+      allow delete: if isOwner() || (isAdmin() && resource.data.role != 'admin');
     }
 
     // Tiến độ học, nhật ký học và các lần đăng nhập của từng người.
@@ -35,11 +44,24 @@ service cloud.firestore {
       allow write: if (active() && request.auth.uid == uid) || isAdmin();
     }
 
-    // Mật khẩu học sinh để admin xem lại và gửi cho các em. Chỉ admin đọc được;
+    // Mật khẩu học sinh để admin chủ xem lại và gửi cho các em. Chỉ admin chủ đọc được;
     // học sinh chỉ ghi đè được của chính mình khi tự đổi mật khẩu.
     match /secrets/{uid} {
+      allow read: if isOwner();
+      allow create: if isAdmin() || (active() && request.auth.uid == uid);
+      allow update: if isOwner() || (active() && request.auth.uid == uid);
+      allow delete: if isOwner();
+    }
+
+    // Đếm lượt vào trang theo ngày: ai mở trang cũng chỉ được cộng thêm 1, không sửa hay xoá được.
+    match /stats/{day} {
       allow read: if isAdmin();
-      allow write: if isAdmin() || (active() && request.auth.uid == uid);
+      allow create: if day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['v', 'd'])
+        && request.resource.data.v == 1 && request.resource.data.d in [0, 1];
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['v', 'd'])
+        && request.resource.data.v == resource.data.v + 1
+        && request.resource.data.d in [resource.data.d, resource.data.d + 1];
     }
 
     // Tài liệu thầy cô (đề đã giải). Chỉ admin soạn; học sinh chỉ đọc bài đã đăng của khoá mình được học.

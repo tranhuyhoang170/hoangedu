@@ -32,5 +32,14 @@ Luật bảo mật cần thêm khối `materials` (đã có trong `firestore.rul
 
 ## Xem lại mật khẩu học sinh
 
-Mật khẩu của tài khoản tạo trên trang (và khi học sinh tự đổi) được lưu trong `secrets/{uid}`, chỉ admin đọc được. Mật khẩu hiện ở danh sách học sinh và trong trang của từng em, kèm nút sao chép để gửi qua Zalo.
+Mật khẩu của tài khoản tạo trên trang (và khi học sinh tự đổi) được lưu trong `secrets/{uid}`. Chỉ **admin chủ** (người tạo trang, ghi trong `meta/setup.by`) đọc được; admin phụ không thấy. Mật khẩu hiện ở danh sách học sinh và trong trang của từng em, kèm nút sao chép để gửi qua Zalo.
 Tài khoản tạo trước khi có tính năng này chưa có mật khẩu lưu: xoá tài khoản đó trong Firebase Console › Authentication rồi tạo lại trên trang với cùng tên đăng nhập; tiến độ học được giữ nguyên.
+
+## Phân quyền admin
+
+- **Admin chủ** (người tạo trang): toàn quyền, xem mật khẩu học sinh, tạo/sửa/khoá/xoá các admin phụ.
+- **Admin phụ**: tạo và quản lý tài khoản học sinh, soạn tài liệu, xem tiến độ; không xem được mật khẩu, không tạo admin, không sửa được tài khoản quản lý khác.
+
+## Lượt vào trang
+
+Trang quản lý có khung **Lượt vào trang web**: số lượt mở link và số máy khác nhau theo ngày (hôm nay, 7 ngày, 30 ngày, biểu đồ 14 ngày), tính cả người chưa đăng nhập. Chỉ đếm số, không lưu IP hay danh tính. Số liệu nằm ở `stats/{ngày}`; luật chỉ cho cộng thêm 1, không sửa hay xoá được, và chỉ admin đọc được.
